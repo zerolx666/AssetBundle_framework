@@ -1,0 +1,15 @@
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Bb]uild/
+/[Bb]uilds/
+/.idea/
+/.vs/
+/.vscode/
+/*.csproj
+/*.sln
+/*.slnx
+/*.user
+/*.userprefs
