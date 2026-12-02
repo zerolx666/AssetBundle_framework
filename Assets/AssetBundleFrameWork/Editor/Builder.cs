@@ -1,5 +1,8 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.ComponentModel;
+using AssetBundleFrameWork.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -21,6 +24,11 @@ public static class Builder
     /// </summary>
     public static BuildSetting buildSetting { get;private set; }
 
+    /// <summary>
+    /// 打包目录
+    /// </summary>
+    public static string buildPath { get; set; }
+    
     #region Build MenuItem
     //在unity的编辑器上面产生了tools的选项
     [MenuItem("Tools/ResBuild/Windows")]
@@ -52,8 +60,22 @@ public static class Builder
 
     public static BuildSetting LoadSetting(string settingpath)
     {
-        //TODO预留
+       
+        buildSetting =XmlUtility.Read<BuildSetting>(settingpath);
+        
+        //读失败
+        if (buildSetting == null)
+        {
+            throw new Exception($"load setting failed,settingpath:{settingpath}");
+        }
+        
+        //初始化
+        (buildSetting as ISupportInitialize)?.EndInit();   
+        
+        buildPath=
+        
         return buildSetting;
+        
     }
 
     #endregion
