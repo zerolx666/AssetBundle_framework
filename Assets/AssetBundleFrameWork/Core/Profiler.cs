@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text;
 
-namespace AssetBundleFrameWork.Core
-{
     //性能分析工具
     public class Profiler
     {
@@ -44,7 +42,7 @@ namespace AssetBundleFrameWork.Core
             {
                 m_children = new List<Profiler>();
             }
-            
+            //加入到列表中存储
             Profiler profiler =new Profiler(name,m_Level+1);
             m_children.Add(profiler);
             return profiler;
@@ -140,4 +138,3 @@ namespace AssetBundleFrameWork.Core
         }
         
     }
-}
