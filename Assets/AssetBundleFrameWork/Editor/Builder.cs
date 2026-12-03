@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using AssetBundleFrameWork.Editor;
 using UnityEditor;
 using UnityEngine;
@@ -70,9 +71,15 @@ public static class Builder
         }
         
         //初始化
-        (buildSetting as ISupportInitialize)?.EndInit();   
-        
-        buildPath=
+        (buildSetting as ISupportInitialize)?.EndInit();
+
+        buildPath = Path.GetFullPath(buildSetting.buildRoot).Replace("\\","/");
+        if (buildPath.Length > 0 && buildPath[buildPath.Length - 1] != '/')
+        {
+            buildPath += "/";
+        }
+
+        buildPath += $"{PLATFORM}/";
         
         return buildSetting;
         

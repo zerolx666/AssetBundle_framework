@@ -1,8 +1,38 @@
-﻿namespace AssetBundleFrameWork.Editor
+﻿using System.Collections.Generic;
+using System.ComponentModel;
+using System.Xml.Serialization;
+
+namespace AssetBundleFrameWork.Editor
 {
     //包体的信息文件
     public class BuildItem
     {
+        [DisplayName("资源路径")]
+        [XmlAttribute("AssetPath")]
+        public string assetPath { get; set; }
+        
+        [DisplayName("资源类型")]
+        [XmlAttribute("ResourceType")]
+        public EResouceType resourceType { get; set; } = EResouceType.Direct;
+        
+        [DisplayName("ab粒度类型")]
+        [XmlAttribute("BuildType")]
+        public EBundleType bundleType { get; set; } = EBundleType.File;
+
+
+        [DisplayName("资源后缀")]
+        [XmlAttribute("suffix")]
+        public string suffix { set; get; } = ".perfab";
+        
+        [XmlIgnore]
+        public List<string> ignorPaths { set; get; }=new List<string>();
+        
+        [XmlIgnore]
+        public List<string> suffixes { set; get; }= new List<string>();
+        
+        //匹配该打包设置的个数
+        [XmlIgnore]
+        public int Count { set; get; } 
         
     }
 }
