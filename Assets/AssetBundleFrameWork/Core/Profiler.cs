@@ -25,7 +25,7 @@ using System.Text;
             m_children = null;
             m_Name = name;
             m_Level = 0;
-            m_Timestamp = 0;
+            m_Timestamp = -1;
             m_Time = 0;
             m_Count = 0;
         }
@@ -63,7 +63,7 @@ using System.Text;
         public void Stop()
         {
             //时间戳不对抛出异常
-            if (m_Timestamp != -1)
+            if (m_Timestamp == -1)
             {
                 throw new Exception(
                     $"{nameof(Profiler)} {nameof(Start)}error,repeat stop,name:{m_Name})");

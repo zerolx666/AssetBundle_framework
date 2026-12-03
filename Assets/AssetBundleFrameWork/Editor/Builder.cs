@@ -24,7 +24,12 @@ public static class Builder
     /// 打包设置
     /// </summary>
     public static BuildSetting buildSetting { get;private set; }
-
+    
+    /// <summary>
+    /// 打包配置
+    /// </summary>
+    public readonly static string BuildSettingPath = Path.GetFullPath("BuildSetting.xml").Replace("\\", "/");
+    
     /// <summary>
     /// 打包目录
     /// </summary>
@@ -35,7 +40,8 @@ public static class Builder
     [MenuItem("Tools/ResBuild/Windows")]
     public static void BuildWindows()
     { 
-        
+        Debug.Log("Buildwindow!");
+        Build();
     }
     
     //选择打包的平台，win\ios\android
@@ -58,10 +64,10 @@ public static class Builder
                 break;
         }
     }
-
+    
+    //加载配置
     public static BuildSetting LoadSetting(string settingpath)
     {
-       
         buildSetting =XmlUtility.Read<BuildSetting>(settingpath);
         
         //读失败
@@ -85,5 +91,38 @@ public static class Builder
         
     }
 
+    private static void Build()
+    {
+        ms_BuildProfiler.Start();
+        try
+        {
+            ms_SwitchPlatformSettingProfiler.Start();
+            try
+            {
+                SwitchPlatform();
+            }
+            finally
+            {
+                ms_SwitchPlatformSettingProfiler.Stop();
+            }
+
+            ms_LoadBuildSettingProfiler.Start();
+            try
+            {
+                LoadSetting(BuildSettingPath);
+            }
+            finally
+            {
+                ms_LoadBuildSettingProfiler.Stop();
+            }
+        }
+        finally
+        {
+            ms_BuildProfiler.Stop();
+        }
+
+        Debug.Log("Build Complete");
+    }
+ 
     #endregion
 }

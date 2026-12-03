@@ -16,13 +16,13 @@ namespace AssetBundleFrameWork.Editor
         public EResouceType resourceType { get; set; } = EResouceType.Direct;
         
         [DisplayName("ab粒度类型")]
-        [XmlAttribute("BuildType")]
+        [XmlAttribute("BundleType")]
         public EBundleType bundleType { get; set; } = EBundleType.File;
 
 
         [DisplayName("资源后缀")]
-        [XmlAttribute("suffix")]
-        public string suffix { set; get; } = ".perfab";
+        [XmlAttribute("Suffix")]
+        public string suffix { set; get; } = ".prefab";
         
         [XmlIgnore]
         public List<string> ignorPaths { set; get; }=new List<string>();

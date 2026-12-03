@@ -8,12 +8,20 @@ using AssetBundleFrameWork.Editor;
 
 public class BuildSetting :ISupportInitialize
 {
+    [DisplayName("项目名称")]
+    [XmlAttribute("ProjectName")]
+    public string projectName { get; set; }
+
+    [DisplayName("后缀列表")]
+    [XmlAttribute("SuffixList")]
+    public List<string> suffixList { get; set; } = new List<string>();
+    
     [DisplayName("打包文件的目录文件夹")]
     [XmlAttribute("BuildRoot")]
     public string buildRoot { get; set; }
     
     [DisplayName("打包选项")]
-    [XmlAttribute("BuildItem")]
+    [XmlElement("BuildItem")]
     public List<BuildItem> items { get; set; } =new List<BuildItem>();
     
     [XmlIgnore] 
@@ -33,7 +41,7 @@ public class BuildSetting :ISupportInitialize
         {
             BuildItem builditem = items[i];
 
-            if (builditem.bundleType == EBundleType.All || builditem.bundleType == EBundleType.Directory) ;
+            if (builditem.bundleType == EBundleType.All || builditem.bundleType == EBundleType.Directory)
             {
                 if (!Directory.Exists(builditem.assetPath))
                 {
