@@ -2,7 +2,7 @@
     /// <summary>
     /// 引用类型
     /// </summary>
-    public enum EResouceType
+    public enum EResourceType
     {
         /// <summary>
         /// 在打包设置中分析到的资源

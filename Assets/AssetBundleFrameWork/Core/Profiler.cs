@@ -8,6 +8,7 @@ using System.Text;
     {
         //测量函数耗时的方法
         private static readonly Stopwatch ms_Stopwatch =Stopwatch.StartNew();
+        
         private static readonly StringBuilder ms_StringBuilder = new StringBuilder();
         private static readonly List<Profiler> ms_Stack =new List<Profiler>();
         

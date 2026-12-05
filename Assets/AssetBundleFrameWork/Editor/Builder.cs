@@ -9,9 +9,17 @@ using UnityEngine;
 
 public static class Builder
 {
+
+    public  static readonly Vector2 collectRuleFileProgress = new Vector2(0,0.2f);
+    
     private static readonly Profiler ms_BuildProfiler = new Profiler(nameof(Builder));
     private static readonly Profiler ms_LoadBuildSettingProfiler = ms_BuildProfiler.CreateChild(nameof(LoadSetting));
     private static readonly Profiler ms_SwitchPlatformSettingProfiler = ms_BuildProfiler.CreateChild(nameof(SwitchPlatform));
+    private static readonly Profiler ms_CollectProfiler = ms_BuildProfiler.CreateChild(nameof(Collect));
+    private static readonly Profiler ms_CollectBuildSettingProfiler = ms_BuildProfiler.CreateChild("CollectBuildSettingFile");
+    
+    
+    
     
     #if UNITY_IOS
         private const string PLATFORM ="IOS";
@@ -94,35 +102,51 @@ public static class Builder
     private static void Build()
     {
         ms_BuildProfiler.Start();
-        try
-        {
-            ms_SwitchPlatformSettingProfiler.Start();
-            try
-            {
-                SwitchPlatform();
-            }
-            finally
-            {
-                ms_SwitchPlatformSettingProfiler.Stop();
-            }
-
-            ms_LoadBuildSettingProfiler.Start();
-            try
-            {
-                LoadSetting(BuildSettingPath);
-            }
-            finally
-            {
-                ms_LoadBuildSettingProfiler.Stop();
-            }
-        }
-        finally
-        {
-            ms_BuildProfiler.Stop();
-        }
-
+        
+        ms_SwitchPlatformSettingProfiler.Start();
+        SwitchPlatform();
+        ms_SwitchPlatformSettingProfiler.Stop();
+        
+        ms_LoadBuildSettingProfiler.Start();
+        LoadSetting(BuildSettingPath);
+        ms_LoadBuildSettingProfiler.Stop();
+        
+        //搜集bundle信息
+        ms_CollectProfiler.Start();
+        Dictionary<string, List<string>> bundleDic = Collect();
+        ms_CollectProfiler.Stop();
+        
+        ms_BuildProfiler.Stop();
+        
         Debug.Log("Build Complete");
     }
- 
+    /// <summary>
+    /// 收集打包bundle的信息
+    /// </summary>
+    /// <returns></returns>
+    private static Dictionary<string, List<string>> Collect()
+    {
+        //获取所有在打包设置的文件列表
+        ms_CollectBuildSettingProfiler.Start();
+        HashSet<string> files = buildSetting.Collect();
+        ms_CollectBuildSettingProfiler.Stop();
+        //TODO
+    }
+
+    
+    /// <summary>
+    /// 获取指定路径的文件
+    /// </summary>
+    /// <param name="path"></param>
+    /// <param name="prefix"></param>
+    /// <param name="xuffixes"></param>
+    /// <returns></returns>
+    public static List<string> GetFiles(string path, string prefix,params string[] xuffixes)
+    {
+        //TODO
+        List<string> result =new List<string>();
+        return result;
+    }
+    
     #endregion
 }

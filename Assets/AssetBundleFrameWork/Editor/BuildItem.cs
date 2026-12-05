@@ -13,7 +13,7 @@ namespace AssetBundleFrameWork.Editor
         
         [DisplayName("资源类型")]
         [XmlAttribute("ResourceType")]
-        public EResouceType resourceType { get; set; } = EResouceType.Direct;
+        public EResourceType resourceType { get; set; } = EResourceType.Direct;
         
         [DisplayName("ab粒度类型")]
         [XmlAttribute("BundleType")]
@@ -25,7 +25,7 @@ namespace AssetBundleFrameWork.Editor
         public string suffix { set; get; } = ".prefab";
         
         [XmlIgnore]
-        public List<string> ignorPaths { set; get; }=new List<string>();
+        public List<string> ignorePaths { set; get; }=new List<string>();
         
         [XmlIgnore]
         public List<string> suffixes { set; get; }= new List<string>();
