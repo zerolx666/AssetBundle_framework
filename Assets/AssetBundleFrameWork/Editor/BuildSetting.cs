@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Xml.Serialization;
 using AssetBundleFrameWork.Editor;
@@ -135,7 +136,15 @@ public class BuildSetting :ISupportInitialize
     /// <returns></returns>
     public bool IsIgnore(List<string> ignoreList,string file)
     {
-        //todo
+        for (int i = 0; i < ignoreList.Count; i++)
+        {
+            string ignorePath = ignoreList[i];
+            if (string.IsNullOrEmpty(ignorePath)) 
+                continue;
+
+            if (file.StartsWith(ignorePath, StringComparison.InvariantCulture))
+                return true;
+        }
         return false;
     }
 }
