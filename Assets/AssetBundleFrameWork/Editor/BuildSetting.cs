@@ -147,4 +147,14 @@ public class BuildSetting :ISupportInitialize
         }
         return false;
     }
+    /// <summary>
+    /// 获取bundleName
+    /// </summary>
+    /// <param name="assetUrl"></param>
+    /// <param name="resourceType"></param>
+    /// <returns></returns>
+    public string GetBundleName(string assetUrl,EResourceType resourceType)
+    {
+        //todo
+    }
 }

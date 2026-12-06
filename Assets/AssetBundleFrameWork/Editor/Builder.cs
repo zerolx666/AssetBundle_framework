@@ -12,6 +12,7 @@ public static class Builder
 
     public  static readonly Vector2 collectRuleFileProgress = new Vector2(0,0.2f);
     public  static readonly Vector2 ms_GetDependencyProgress = new Vector2(0,0.4f);
+    public  static readonly Vector2 ms_CollectBundleInfoProgress = new Vector2(0.4f,0.5f);
     
     
     private static readonly Profiler ms_BuildProfiler = new Profiler(nameof(Builder));
@@ -20,7 +21,7 @@ public static class Builder
     private static readonly Profiler ms_CollectProfiler = ms_BuildProfiler.CreateChild(nameof(Collect));
     private static readonly Profiler ms_CollectBuildSettingProfiler = ms_BuildProfiler.CreateChild("CollectBuildSettingFile");
     private static readonly Profiler ms_CollectDependencyProfiler = ms_BuildProfiler.CreateChild(nameof(CollectDependency));
-    
+    private static readonly Profiler ms_CollectBundleProfiler = ms_BuildProfiler.CreateChild(nameof(CollectBundle));
     
     
     #if UNITY_IOS
@@ -137,6 +138,27 @@ public static class Builder
         ms_CollectDependencyProfiler.Start();
         Dictionary<string,List<string>> dependencyDic =CollectDependency(files);
         ms_CollectDependencyProfiler.Stop();
+        
+        //标记所有资源的信息
+        Dictionary<string,EResourceType> assetDic = new Dictionary<string,EResourceType>();
+        
+        //被打包配置分析到的直接设置为Direct
+        foreach (string url in files)
+        {
+            assetDic.Add(url,EResourceType.Direct);
+        }
+        //依赖的资源被标记为dependency，已经存在的说明是direct的资源
+        foreach (string url in dependencyDic.Keys)
+        {
+            if (!assetDic.ContainsKey(url))
+            {
+                assetDic.Add(url,EResourceType.Dependency);
+            }
+        }
+        //该字段保存的是bundle对应的资源
+        ms_CollectBundleProfiler.Start();
+        Dictionary<string,List<string>> bundleDic = CollectBundle(buildSetting,assetDic,dependencyDic);
+        ms_CollectBundleProfiler.Stop();
     }
     
     
@@ -186,12 +208,68 @@ public static class Builder
                     fileList.Add(tempAssetUrl);
                 }
                 
-
             }
             dependencyDic.Add(assetUrl,dependencylist);
         }
 
         return dependencyDic;
+    }
+    private static Dictionary<string,List<string>> CollectBundle
+        (BuildSetting buildSetting,Dictionary<string,EResourceType> assetDic,Dictionary<string,List<string>> dependencyDic)
+    {
+        float min = ms_CollectBundleInfoProgress.x;
+        float max = ms_CollectBundleInfoProgress.y;
+        
+        EditorUtility.DisplayProgressBar($"{nameof(CollectBundle)}","搜集bundle信息",min);
+        Dictionary<string, List<string>> bundleDic = new Dictionary<string, List<string>>();
+        //外部资源
+        List<string> notInRuleList = new List<string>();
+
+        int index = 0;
+        foreach (KeyValuePair<string, EResourceType> pair in assetDic)
+        {
+            index++;
+            string assetUrl = pair.Key;
+            string bundleName = buildSetting.GetBundleName(assetUrl,pair.Value);
+            
+            //没有bundlename的资源作为外部资源
+            if (bundleName == null)
+            {
+                notInRuleList.Add(assetUrl);
+            }
+
+            List<string> list;  
+            if (bundleDic.TryGetValue(bundleName, out list))
+            {
+                list =new List<string>();
+                bundleDic.Add(bundleName, list);
+            }
+            
+            list.Add(assetUrl);
+            
+            EditorUtility.DisplayProgressBar($"{nameof(CollectBundle)}","搜集bundle信息",min+(max-min)*((float)index/assetDic.Count));
+
+            if (notInRuleList.Count > 0)
+            {
+                string message = string.Empty;
+                for (int i = 0; i < notInRuleList.Count; i++)
+                {
+                    message += "\n" + notInRuleList[i];
+                }
+                EditorUtility.ClearProgressBar();
+                throw new Exception($"资源不在打包规则，或者后缀不匹配！！！{message}");
+                
+            }
+
+            foreach (List<string> lsit in bundleDic.Values)
+            {
+                list.Sort();
+            }
+            
+            return bundleDic;
+        }
+     
+        
     }
     
     
@@ -220,13 +298,14 @@ public static class Builder
             {
                 bool exist = false;
 
-                for (int ii=0;ii<suffixes.Length;ii++)
+                for (int ii=0; ii < suffixes.Length; ii++)
                 {
                     string suffix = suffixes[ii];
                     if (file.EndsWith(suffix, StringComparison.InvariantCulture))
                     {
                         exist = true;
                         break;
+                        
                     }
                 }
 
