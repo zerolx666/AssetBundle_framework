@@ -89,7 +89,7 @@ public static class Builder
         
         //初始化
         (buildSetting as ISupportInitialize)?.EndInit();
-
+        //获取绝对路径，而且把反斜杠 \ 替换为正斜杠 /，因为有些平台不支持反斜杠
         buildPath = Path.GetFullPath(buildSetting.buildRoot).Replace("\\","/");
         if (buildPath.Length > 0 && buildPath[buildPath.Length - 1] != '/')
         {
@@ -274,7 +274,8 @@ public static class Builder
     
     
     /// <summary>
-    /// 获取指定路径的文件
+    /// 获取指定路径的文件，
+    /// 递归扫描 buildItem.assetPath 指定的目录及其子目录，把符合后缀规则的文件路径存到 tempFiles
     /// </summary>
     /// <param name="path"></param>
     /// <param name="prefix"></param>

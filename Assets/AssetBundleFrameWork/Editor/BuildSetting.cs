@@ -84,16 +84,20 @@ public class BuildSetting :ISupportInitialize
         for (int i = 0; i < items.Count; i++)
         {
             BuildItem buildItem_i =items[i];
-
+            
+            //只处理此路径读到的文件
             if (buildItem_i.resourceType != EResourceType.Direct)
                 continue;
             
+            //如果是direct,清除旧的忽略列表
             buildItem_i.ignorePaths.Clear();
             
-            for (int j = 0; i < items.Count; i++)
+            //添加忽略列表
+            for (int j = 0; j< items.Count; j++)
             {
                 BuildItem buildItem_j = items[j];
-                if (i != j && buildItem_j.resourceType != EResourceType.Direct)
+                //i！=j 是防止一条打包规则把自己的目录加入自己的忽略列表
+                if (i != j && buildItem_j.resourceType == EResourceType.Direct)
                 {
                     if (buildItem_j.assetPath.StartsWith(buildItem_i.assetPath, StringComparison.InvariantCulture))
                     {
@@ -109,16 +113,17 @@ public class BuildSetting :ISupportInitialize
         {
              BuildItem buildItem =items[i];
              
-             EditorUtility.DisplayProgressBar($"{nameof(Collect)}","搜集打包规则资源",min+(max-min)*((float)i/items.Count-1));
+                EditorUtility.DisplayProgressBar($"{nameof(Collect)}", "搜集打包规则资源", min + (max - min) * ((float)i / (items.Count - 1)));
 
              if (buildItem.resourceType != EResourceType.Direct)
                  continue;
-
+            
              List<string> tempFiles = Builder.GetFiles(buildItem.assetPath,null,buildItem.suffixes.ToArray());
+             
              for (int j = 0; j < tempFiles.Count; j++)
              {
                  string file = tempFiles[j];
-                 //过滤被忽略的
+                 //过滤被忽略的，然后添加到files
                  if (IsIgnore(buildItem.ignorePaths, file))
                      continue;
                  files.Add(file);
