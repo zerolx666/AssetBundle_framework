@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
+using System.Text;
 using AssetBundleFrameWork.Editor;
 using UnityEditor;
 using UnityEngine;
@@ -13,6 +14,7 @@ public static class Builder
     public  static readonly Vector2 collectRuleFileProgress = new Vector2(0,0.2f);
     public  static readonly Vector2 ms_GetDependencyProgress = new Vector2(0,0.4f);
     public  static readonly Vector2 ms_CollectBundleInfoProgress = new Vector2(0.4f,0.5f);
+    public  static readonly Vector2 ms_GenerateManifestProgress = new Vector2(0.5f,0.6f);
     
     
     private static readonly Profiler ms_BuildProfiler = new Profiler(nameof(Builder));
@@ -22,6 +24,7 @@ public static class Builder
     private static readonly Profiler ms_CollectBuildSettingProfiler = ms_BuildProfiler.CreateChild("CollectBuildSettingFile");
     private static readonly Profiler ms_CollectDependencyProfiler = ms_BuildProfiler.CreateChild(nameof(CollectDependency));
     private static readonly Profiler ms_CollectBundleProfiler = ms_BuildProfiler.CreateChild(nameof(CollectBundle));
+    private static readonly Profiler ms_GenerateManifestProfiler = ms_BuildProfiler.CreateChild(nameof(GenerateManifest));
     
     
     #if UNITY_IOS
@@ -45,6 +48,43 @@ public static class Builder
     /// 打包目录
     /// </summary>
     public static string buildPath { get; set; }
+    
+    /// <summary>
+    /// 临时目录，临时生成的文件都统一放在该目录
+    /// </summary>
+    public readonly static string TempPath =Path.GetFullPath(Path.Combine(Application.dataPath, "Temp")).Replace("\\","/");
+
+    /// <summary>
+    /// 资源描述--文本
+    /// </summary>
+    public readonly static string ResourcePath_Text = $"{TempPath}/Resource.txt";
+    
+    /// <summary>
+    /// 资源描述--二进制
+    /// </summary>
+    public readonly static string ResourcePath_Binary = $"{TempPath}/Resource.bytes";
+    
+    /// <summary>
+    /// Bundle描述--文本
+    /// </summary>
+    public readonly static string BundlePath_Text = $"{TempPath}/Bundle.txt";
+    
+    /// <summary>
+    /// Bundle描述--二进制
+    /// </summary>
+    public readonly static string BundlePath_Binary = $"{TempPath}/Bundle.bytes";
+    
+    
+    
+    /// <summary>
+    /// 资源依赖描述--文本
+    /// </summary>
+    public readonly static string DependencyPath_Text = $"{TempPath}/Dependency.txt";
+    
+    /// <summary>
+    /// 资源依赖描述--二进制
+    /// </summary>
+    public readonly static string DependencyPath_Binary = $"{TempPath}/Dependency.bytes";
     
     #region Build MenuItem
     //在unity的编辑器上面产生了tools的选项
@@ -159,6 +199,13 @@ public static class Builder
         ms_CollectBundleProfiler.Start();
         Dictionary<string,List<string>> bundleDic = CollectBundle(buildSetting,assetDic,dependencyDic);
         ms_CollectBundleProfiler.Stop();
+        
+        //生成manifest文件
+        ms_GenerateManifestProfiler.Start();
+        GenerateManifest(assetDic,bundleDic,dependencyDic);
+        ms_GenerateManifestProfiler.Stop();
+        
+        return bundleDic;
     }
     
     
@@ -214,6 +261,8 @@ public static class Builder
 
         return dependencyDic;
     }
+    
+    
     private static Dictionary<string,List<string>> CollectBundle
         (BuildSetting buildSetting,Dictionary<string,EResourceType> assetDic,Dictionary<string,List<string>> dependencyDic)
     {
@@ -230,47 +279,249 @@ public static class Builder
         {
             index++;
             string assetUrl = pair.Key;
-            string bundleName = buildSetting.GetBundleName(assetUrl,pair.Value);
-            
+            string bundleName = buildSetting.GetBundleName(assetUrl, pair.Value);
+
             //没有bundlename的资源作为外部资源
             if (bundleName == null)
             {
                 notInRuleList.Add(assetUrl);
+                continue;
             }
 
-            List<string> list;  
-            if (bundleDic.TryGetValue(bundleName, out list))
+            List<string> list;
+            if (!bundleDic.TryGetValue(bundleName, out list))
             {
-                list =new List<string>();
+                list = new List<string>();
                 bundleDic.Add(bundleName, list);
             }
-            
+
             list.Add(assetUrl);
-            
-            EditorUtility.DisplayProgressBar($"{nameof(CollectBundle)}","搜集bundle信息",min+(max-min)*((float)index/assetDic.Count));
 
-            if (notInRuleList.Count > 0)
-            {
-                string message = string.Empty;
-                for (int i = 0; i < notInRuleList.Count; i++)
-                {
-                    message += "\n" + notInRuleList[i];
-                }
-                EditorUtility.ClearProgressBar();
-                throw new Exception($"资源不在打包规则，或者后缀不匹配！！！{message}");
-                
-            }
-
-            foreach (List<string> lsit in bundleDic.Values)
-            {
-                list.Sort();
-            }
-            
-            return bundleDic;
+            EditorUtility.DisplayProgressBar($"{nameof(CollectBundle)}", "搜集bundle信息",
+                min + (max - min) * ((float)index / assetDic.Count));
         }
+
+        if (notInRuleList.Count > 0)
+        {
+            string message = string.Empty;
+            for (int i = 0; i < notInRuleList.Count; i++)
+            {
+                message += "\n" + notInRuleList[i];
+            }
+            EditorUtility.ClearProgressBar();
+            throw new Exception($"资源不在打包规则，或者后缀不匹配！！！{message}");
+            
+        }
+
+        foreach (List<string> list in bundleDic.Values)
+        {
+            list.Sort();
+        }
+        
+        return bundleDic;
+        
      
         
     }
+
+    
+    /// <summary>
+    /// 生成资源描述文件
+    /// </summary>
+    /// <param name="assetDic"></param>
+    /// <param name="bundleDic"></param>
+    /// <param name="dependencyDic"></param>
+    private static void GenerateManifest(Dictionary<string, EResourceType> assetDic,
+        Dictionary<string,List<string>> bundleDic,Dictionary<string,List<string>> dependencyDic)
+    {
+        float min = ms_GenerateManifestProgress.x;
+        float max = ms_GenerateManifestProgress.y;
+        EditorUtility.DisplayProgressBar($"{nameof(GenerateManifest)}","生成打包信息",min);
+        
+        
+        //生成临时存放文件的目录
+        if(!Directory.Exists(TempPath))
+            Directory.CreateDirectory(TempPath);
+        
+        //资源映射ID
+        Dictionary<string,ushort> assetIdDic = new Dictionary<string, ushort>();
+
+        #region 生成资源描述信息
+        {
+            //删除旧资源描述文本文件
+            if (File.Exists(ResourcePath_Text))
+                File.Delete(ResourcePath_Text);
+            
+            //删除资源描述二进制文件
+            if (File.Exists(ResourcePath_Binary))
+                File.Delete(ResourcePath_Binary);
+            
+            //写入资源列表
+            StringBuilder resourceSb = new StringBuilder();
+            MemoryStream resourceMs = new MemoryStream();
+            BinaryWriter resourceBw = new BinaryWriter(resourceMs);
+            if (assetDic.Count > ushort.MaxValue)
+            {
+                EditorUtility.ClearProgressBar();
+                throw new Exception($"资源个数超出{ushort.MaxValue}");
+            }
+            
+            //写入个数
+            resourceBw.Write((ushort)assetDic.Count);
+            List<string> keys = new List<string>(assetDic.Keys);
+            keys.Sort();
+
+            for (ushort i = 0; i < keys.Count; i++)
+            {
+                string assetUrl = keys[i];
+                assetIdDic.Add(assetUrl, i);
+                resourceSb.AppendLine($"{i}\t{assetUrl}");
+                resourceBw.Write(assetUrl);
+            }
+            resourceMs.Flush();
+            byte[] buffer = resourceMs.GetBuffer();
+            resourceBw.Close();
+            //写入资源描述文本文件
+            File.WriteAllText(ResourcePath_Text, resourceSb.ToString(), Encoding.UTF8);
+            File.WriteAllBytes(ResourcePath_Binary, buffer);
+            
+        }
+        #endregion
+        
+        EditorUtility.DisplayProgressBar($"{nameof(GenerateManifest)}","生成打包信息",min+(max-min)*0.3f);
+
+        #region 生成bundle描述信息
+        {
+            //删除bundle描述文本文件
+            if (File.Exists(BundlePath_Text))
+                File.Delete(BundlePath_Text);
+            
+            //删除资源描述二进制文件
+            if (File.Exists(BundlePath_Binary))
+                File.Delete(BundlePath_Binary);
+            
+            //写入bundle信息
+            StringBuilder bundleSb = new StringBuilder();
+            MemoryStream bundleMs = new MemoryStream();
+            BinaryWriter bundleBw = new BinaryWriter(bundleMs);
+
+            
+            //写入bundle个数
+            bundleBw.Write((ushort)bundleDic.Count);
+            List<string> keys = new List<string>(assetDic.Keys);
+            keys.Sort();
+
+
+            foreach (var kv in bundleDic)
+            {
+                string bundleName = kv.Key;
+                List<string> assets = kv.Value;
+                
+                //写入bundle
+                bundleSb.AppendLine(bundleName);
+                bundleBw.Write(bundleName);
+                
+                //写入资源个数
+                bundleBw.Write((ushort)assets.Count);
+
+                for (int i = 0; i < assets.Count; i++)
+                {
+                    string assetUrl=assets[i];
+                    ushort assetId=assetIdDic[assetUrl];
+                    bundleSb.AppendLine($"\t{assetUrl}");
+                    bundleBw.Write(assetId);
+                }
+               
+            }
+            bundleBw.Flush();
+            byte[] buffer =bundleMs.GetBuffer();
+            bundleBw.Close();
+            //写入bundle文本文件
+            File.WriteAllText(BundlePath_Text, bundleSb.ToString(), Encoding.UTF8);
+            File.WriteAllBytes(BundlePath_Binary, buffer);
+           
+            
+        }
+                
+
+        #endregion
+        
+        EditorUtility.DisplayProgressBar($"{nameof(GenerateManifest)}","生成打包信息",min+(max-min)*0.8f);
+
+        #region 生成资源依赖描述信息
+        {
+            
+            //删除旧资源依赖文本文件
+            if (File.Exists(DependencyPath_Text))
+                File.Delete(DependencyPath_Text);
+            
+            //删除资源依赖二进制文件
+            if (File.Exists(DependencyPath_Binary))
+                File.Delete(DependencyPath_Binary);
+            
+            //写入资源列表
+            StringBuilder dependencySb = new StringBuilder();
+            MemoryStream dependencyMs = new MemoryStream();
+            BinaryWriter dependencyBw = new BinaryWriter(dependencyMs);
+            
+            
+            //用于保存资源依赖链
+            List<List<ushort>> dependencyList =new List<List<ushort>>();
+            
+            foreach (var kv in dependencyDic)
+            {
+                List<string> dependencyAssets = kv.Value;
+
+                if (dependencyAssets.Count == 0)
+                    continue;
+
+                string assetUrl = kv.Key;
+                List<ushort> ids = new List<ushort>();
+                ids.Add(assetIdDic[assetUrl]);
+
+                string content = assetUrl;
+                for (int i = 0; i < dependencyAssets.Count; i++)
+                {
+                    string dependencyAssetUrl = dependencyAssets[i];
+                    content += $"\t{dependencyAssetUrl}";
+                    ids.Add(assetIdDic[dependencyAssetUrl]);
+                }
+                
+                dependencySb.AppendLine(content);
+
+                if (ids.Count > byte.MaxValue)
+                {
+                    EditorUtility.ClearProgressBar();
+                    throw new Exception($"资源{assetUrl}的依赖超出一个字节的{byte.MaxValue}");
+                }
+                
+                dependencyList.Add(ids);
+            }
+            
+            //写入依赖链个数
+            dependencyBw.Write((ushort)dependencyList.Count);
+            for (int i = 0; i < dependencyList.Count; i++)
+            {
+                //写入资源数
+                List<ushort> ids = dependencyList[i];
+                dependencyBw.Write((ushort)ids.Count);
+                for(int ii=0;ii<ids.Count;ii++)
+                    dependencyBw.Write(ids[ii]);
+            }
+            dependencyMs.Flush();
+            byte[] buffer =dependencyMs.GetBuffer();
+            dependencyBw.Close();
+            //写入资源依赖描述文件
+            File.WriteAllText(DependencyPath_Text, dependencySb.ToString(), Encoding.UTF8);
+            File.WriteAllBytes(DependencyPath_Binary, buffer);
+        }
+        #endregion
+        
+        AssetDatabase.Refresh();
+        EditorUtility.DisplayProgressBar($"{nameof(GenerateManifest)}","生成打包信息",max);
+        EditorUtility.ClearProgressBar();
+    }
+    
     
     
     /// <summary>
