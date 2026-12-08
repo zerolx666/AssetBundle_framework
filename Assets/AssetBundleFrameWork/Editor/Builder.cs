@@ -179,9 +179,10 @@ public static class Builder
         for (int i = 0; i < fileList.Count; i++)
         {
             string assetUrl = fileList[i];
+            //避免重复处理
             if (dependencyDic.ContainsKey(assetUrl))
                 continue;
-
+            
             if (i % 10 == 0)
             {
                 //只能大概模拟进度
@@ -189,7 +190,8 @@ public static class Builder
                 EditorUtility.DisplayProgressBar($"{nameof(CollectDependency)}","搜集依赖信息",progress);
                 
             }
-
+            
+            //查询当前资源的直接依赖
             string[] dependencies = AssetDatabase.GetDependencies(assetUrl, false);
             List<string> dependencylist = new List<string>(dependencies.Length);
             
@@ -197,12 +199,16 @@ public static class Builder
             for (int ii =0;ii<dependencies.Length;ii++)
             {
                 string tempAssetUrl = dependencies[ii];
+                
+                //取得资源路径的扩展名，并把它转换成小写，保存到 extension 变量中
                 string extension = Path.GetExtension(tempAssetUrl).ToLower();
-
+                //排除代码文件
                 if (string.IsNullOrEmpty(extension) || extension == ".cs" || extension == ".dll")
                     continue;
+                
                 dependencylist.Add(tempAssetUrl);
                 
+                //如果它还不在待检查列表中，就加入列表，之后继续检查它自身的依赖。
                 if (!fileList.Contains(tempAssetUrl))
                 {
                     fileList.Add(tempAssetUrl);
@@ -277,24 +283,25 @@ public static class Builder
     /// 获取指定路径的文件，
     /// 递归扫描 buildItem.assetPath 指定的目录及其子目录，把符合后缀规则的文件路径存到 tempFiles
     /// </summary>
-    /// <param name="path"></param>
-    /// <param name="prefix"></param>
-    /// <param name="xuffixes"></param>
+    /// <param name="path">从哪个路径开始寻找</param>
+    /// <param name="prefix">排除路径以这个字符串开头的文件</param>
+    /// <param name="xuffixes">只保留路径以这些后缀结尾的文件</param>
     /// <returns></returns>
     public static List<string> GetFiles(string path, string prefix,params string[] suffixes)
     {
+        //扫描子目录
         string[] files = Directory.GetFiles(path, $"*.*", SearchOption.AllDirectories);
         List<string> result =new List<string>(files.Length);
-
+        
         for (int i=0;i<files.Length;i++)
         {
             string file = files[i].Replace('\\', '/');
-
+            //排除prefix开头的路径
             if (prefix != null && file.StartsWith(prefix,StringComparison.InvariantCulture))
             {
                 continue;
             }
-
+            //如果传了后缀，只保留后缀的路径
             if (suffixes != null && suffixes.Length > 0)
             {
                 bool exist = false;
