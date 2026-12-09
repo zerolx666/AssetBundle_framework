@@ -180,8 +180,7 @@ public static class Builder
         ms_CollectDependencyProfiler.Stop();
         
         //标记所有资源的信息
-        Dictionary<string,EResourceType> assetDic = new Dictionary<string,EResourceType>();
-        
+        Dictionary<string,EResourceType> assetDic = new Dictionary<string,EResourceType>();//assetDic=资源路径 → 资源类型
         //被打包配置分析到的直接设置为Direct
         foreach (string url in files)
         {
@@ -268,16 +267,26 @@ public static class Builder
         return dependencyDic;
     }
     
-    
+    /// <summary>
+    /// 它逐个检查资源应该属于哪个 AssetBundle，然后按 Bundle 名称把资源归类
+    /// 最后返回“Bundle 名称 → 资源列表”的字典
+    /// </summary>
+    /// <param name="buildSetting"></param>
+    /// <param name="assetDic"></param>
+    /// <param name="dependencyDic"></param>
+    /// <returns></returns>
+    /// <exception cref="Exception"></exception>
     private static Dictionary<string,List<string>> CollectBundle
         (BuildSetting buildSetting,Dictionary<string,EResourceType> assetDic,Dictionary<string,List<string>> dependencyDic)
     {
+        //进度条
         float min = ms_CollectBundleInfoProgress.x;
         float max = ms_CollectBundleInfoProgress.y;
         
         EditorUtility.DisplayProgressBar($"{nameof(CollectBundle)}","搜集bundle信息",min);
+        //最终结果，Bundle 名称 -> 资源路径列表
         Dictionary<string, List<string>> bundleDic = new Dictionary<string, List<string>>();
-        //外部资源
+        //暂存那些没有得到 Bundle 名称的资源
         List<string> notInRuleList = new List<string>();
 
         int index = 0;
@@ -293,41 +302,41 @@ public static class Builder
                 notInRuleList.Add(assetUrl);
                 continue;
             }
-
+            
+            //按bundle名称分组
             List<string> list;
             if (!bundleDic.TryGetValue(bundleName, out list))
             {
                 list = new List<string>();
                 bundleDic.Add(bundleName, list);
             }
-
+            //把当前资源路径加入该 Bundle 的资源列表
             list.Add(assetUrl);
 
             EditorUtility.DisplayProgressBar($"{nameof(CollectBundle)}", "搜集bundle信息",
                 min + (max - min) * ((float)index / assetDic.Count));
         }
-
+        //检查是否有资源没有匹配规则
         if (notInRuleList.Count > 0)
         {
             string message = string.Empty;
+            //拼凑错误信息
             for (int i = 0; i < notInRuleList.Count; i++)
             {
                 message += "\n" + notInRuleList[i];
             }
             EditorUtility.ClearProgressBar();
+            //报错
             throw new Exception($"资源不在打包规则，或者后缀不匹配！！！{message}");
             
         }
-
+        // 把每个 Bundle 内部的资源路径按字母顺序排列
         foreach (List<string> list in bundleDic.Values)
         {
             list.Sort();
         }
         
         return bundleDic;
-        
-     
-        
     }
 
     
