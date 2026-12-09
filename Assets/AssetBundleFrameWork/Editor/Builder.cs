@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Text;
+using System.Threading.Tasks;
 using AssetBundleFrameWork.Editor;
 using UnityEditor;
 using UnityEngine;
@@ -15,18 +16,20 @@ public static class Builder
     public  static readonly Vector2 ms_GetDependencyProgress = new Vector2(0,0.4f);
     public  static readonly Vector2 ms_CollectBundleInfoProgress = new Vector2(0.4f,0.5f);
     public  static readonly Vector2 ms_GenerateManifestProgress = new Vector2(0.5f,0.6f);
-    
+    public  static readonly Vector2 ms_BuildBundleProgress = new Vector2(0.6f,0.7f);
+    private static readonly Vector2 ms_ClearBundleProgress = new Vector2(0.7f, 0.9f);
     
     private static readonly Profiler ms_BuildProfiler = new Profiler(nameof(Builder));
     private static readonly Profiler ms_LoadBuildSettingProfiler = ms_BuildProfiler.CreateChild(nameof(LoadSetting));
     private static readonly Profiler ms_SwitchPlatformSettingProfiler = ms_BuildProfiler.CreateChild(nameof(SwitchPlatform));
     private static readonly Profiler ms_CollectProfiler = ms_BuildProfiler.CreateChild(nameof(Collect));
-    private static readonly Profiler ms_CollectBuildSettingProfiler = ms_BuildProfiler.CreateChild("CollectBuildSettingFile");
-    private static readonly Profiler ms_CollectDependencyProfiler = ms_BuildProfiler.CreateChild(nameof(CollectDependency));
-    private static readonly Profiler ms_CollectBundleProfiler = ms_BuildProfiler.CreateChild(nameof(CollectBundle));
-    private static readonly Profiler ms_GenerateManifestProfiler = ms_BuildProfiler.CreateChild(nameof(GenerateManifest));
-    
-    
+    private static readonly Profiler ms_CollectBuildSettingProfiler = ms_CollectProfiler.CreateChild("CollectBuildSettingFile");
+    private static readonly Profiler ms_CollectDependencyProfiler = ms_CollectProfiler.CreateChild(nameof(CollectDependency));
+    private static readonly Profiler ms_CollectBundleProfiler = ms_CollectProfiler.CreateChild(nameof(CollectBundle));
+    private static readonly Profiler ms_GenerateManifestProfiler = ms_CollectProfiler.CreateChild(nameof(GenerateManifest));
+    private static readonly Profiler ms_BuildBundleProfiler = ms_BuildProfiler.CreateChild(nameof(BuildBundle));
+    private static readonly Profiler ms_ClearBundleProfiler = ms_BuildProfiler.CreateChild(nameof(ClearAssetBundle));
+
     #if UNITY_IOS
         private const string PLATFORM ="IOS";
     #elif UNITY_ANDROID
@@ -34,6 +37,24 @@ public static class Builder
     #else
         private const string PLATFORM ="WINDOWS";
     #endif
+    //bundle后缀
+    public const string BUNDLE_SUFFIX = ".ab";
+    public const string BUNDLE_MANIFEST_SUFFIX = ".manifest";
+    
+    public static readonly ParallelOptions ParallelOptions = new ParallelOptions()
+    {
+        MaxDegreeOfParallelism = Environment.ProcessorCount * 2
+    };
+    
+    //bundle打包Options
+    //注意具体的压缩方式会考察
+    public readonly static BuildAssetBundleOptions BuildAssetBundleOptions = 
+        BuildAssetBundleOptions.ChunkBasedCompression | 
+        BuildAssetBundleOptions.DeterministicAssetBundle | 
+        BuildAssetBundleOptions.StrictMode |
+        BuildAssetBundleOptions.DisableLoadAssetByFileName | 
+        BuildAssetBundleOptions.DisableLoadAssetByFileNameWithExtension;
+    
     /// <summary>
     /// 打包设置
     /// </summary>
@@ -159,8 +180,17 @@ public static class Builder
         Dictionary<string, List<string>> bundleDic = Collect();
         ms_CollectProfiler.Stop();
         
-        ms_BuildProfiler.Stop();
+        //打包assetbundle
+        ms_BuildBundleProfiler.Start();
+        BuildBundle(bundleDic);
+        ms_BuildBundleProfiler.Stop();
         
+        //清空多余文件
+        ms_ClearBundleProfiler.Start();
+        ClearAssetBundle(buildPath, bundleDic);
+        ms_ClearBundleProfiler.Stop();
+        
+
         Debug.Log("Build Complete");
     }
     /// <summary>
@@ -537,6 +567,80 @@ public static class Builder
         EditorUtility.ClearProgressBar();
     }
     
+    /// <summary>
+    /// 打包AssetBundle
+    /// </summary>
+    /// <param name="bundleDic"></param>
+    /// <returns></returns>
+
+    public static AssetBundleManifest BuildBundle(Dictionary<string,List<string>> bundleDic)
+    {
+        float min = ms_BuildBundleProgress.x;
+        float max = ms_BuildBundleProgress.y;
+        EditorUtility.DisplayProgressBar($"{nameof(BuildBundle)}","打包AssetBundle",min);
+         
+        //生成临时存放文件的目录
+        if(!Directory.Exists(buildPath))
+            Directory.CreateDirectory(buildPath);
+        
+        AssetBundleManifest manifest = BuildPipeline.BuildAssetBundles
+            (buildPath, GetBuilds(bundleDic), BuildAssetBundleOptions, EditorUserBuildSettings.activeBuildTarget);
+        
+        EditorUtility.DisplayProgressBar($"{nameof(BuildBundle)}", "打包AssetBundle", max);
+        
+        return manifest;
+        
+    }
+    
+    /// <summary>
+    /// 获取所有需要打包的AssetBundleBuild
+    /// </summary>
+    /// <param name="bundleTable">bunlde信息</param>
+    /// <returns></returns>
+    private static AssetBundleBuild[] GetBuilds(Dictionary<string, List<string>> bundleTable)
+    {
+        int index = 0;
+        AssetBundleBuild[] assetBundleBuilds = new AssetBundleBuild[bundleTable.Count];
+        foreach (KeyValuePair<string, List<string>> pair in bundleTable)
+        {
+            assetBundleBuilds[index++] = new AssetBundleBuild()
+            {
+                assetBundleName = pair.Key,
+                assetNames = pair.Value.ToArray(),
+            };
+        }
+
+        return assetBundleBuilds;
+    }
+    
+    /// <summary>
+    /// 清空多余的assetbundle
+    /// </summary>
+    /// <param name="path">打包路径</param>
+    /// <param name="bundleDic"></param>
+    private static void ClearAssetBundle(string path, Dictionary<string, List<string>> bundleDic)
+    {
+        float min = ms_ClearBundleProgress.x;
+        float max = ms_ClearBundleProgress.y;
+
+        EditorUtility.DisplayProgressBar($"{nameof(ClearAssetBundle)}", "清除多余的AssetBundle文件", min);
+
+        List<string> fileList = GetFiles(path, null, null);
+        HashSet<string> fileSet = new HashSet<string>(fileList);
+
+        foreach (string bundle in bundleDic.Keys)
+        {
+            fileSet.Remove($"{path}{bundle}");
+            fileSet.Remove($"{path}{bundle}{BUNDLE_MANIFEST_SUFFIX}");
+        }
+
+        fileSet.Remove($"{path}{PLATFORM}");
+        fileSet.Remove($"{path}{PLATFORM}{BUNDLE_MANIFEST_SUFFIX}");
+
+        Parallel.ForEach(fileSet, ParallelOptions, File.Delete);
+
+        EditorUtility.DisplayProgressBar($"{nameof(ClearAssetBundle)}", "清除多余的AssetBundle文件", max);
+    }
     
     
     /// <summary>
