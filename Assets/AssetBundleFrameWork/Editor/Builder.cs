@@ -18,6 +18,7 @@ public static class Builder
     public  static readonly Vector2 ms_GenerateManifestProgress = new Vector2(0.5f,0.6f);
     public  static readonly Vector2 ms_BuildBundleProgress = new Vector2(0.6f,0.7f);
     private static readonly Vector2 ms_ClearBundleProgress = new Vector2(0.7f, 0.9f);
+    private static readonly Vector2 ms_BuildManifestProgress = new Vector2(0.9f, 1f);
     
     private static readonly Profiler ms_BuildProfiler = new Profiler(nameof(Builder));
     private static readonly Profiler ms_LoadBuildSettingProfiler = ms_BuildProfiler.CreateChild(nameof(LoadSetting));
@@ -29,6 +30,8 @@ public static class Builder
     private static readonly Profiler ms_GenerateManifestProfiler = ms_CollectProfiler.CreateChild(nameof(GenerateManifest));
     private static readonly Profiler ms_BuildBundleProfiler = ms_BuildProfiler.CreateChild(nameof(BuildBundle));
     private static readonly Profiler ms_ClearBundleProfiler = ms_BuildProfiler.CreateChild(nameof(ClearAssetBundle));
+    private static readonly Profiler ms_BuildManifestBundleProfiler = ms_BuildProfiler.CreateChild(nameof(BuildManifest));
+
 
     #if UNITY_IOS
         private const string PLATFORM ="IOS";
@@ -37,10 +40,13 @@ public static class Builder
     #else
         private const string PLATFORM ="WINDOWS";
     #endif
+    
     //bundle后缀
     public const string BUNDLE_SUFFIX = ".ab";
     public const string BUNDLE_MANIFEST_SUFFIX = ".manifest";
     
+    //bundle描述文件名称
+    public const string MANIFEST = "manifest";
     public static readonly ParallelOptions ParallelOptions = new ParallelOptions()
     {
         MaxDegreeOfParallelism = Environment.ProcessorCount * 2
@@ -106,6 +112,11 @@ public static class Builder
     /// 资源依赖描述--二进制
     /// </summary>
     public readonly static string DependencyPath_Binary = $"{TempPath}/Dependency.bytes";
+    
+    /// <summary>
+    /// 临时目录,临时文件的ab包都放在该文件夹，打包完成后会移除
+    /// </summary>
+    public readonly static string TempBuildPath = Path.GetFullPath(Path.Combine(Application.dataPath, "../TempBuild")).Replace("\\", "/");
     
     #region Build MenuItem
     //在unity的编辑器上面产生了tools的选项
@@ -189,9 +200,17 @@ public static class Builder
         ms_ClearBundleProfiler.Start();
         ClearAssetBundle(buildPath, bundleDic);
         ms_ClearBundleProfiler.Stop();
-        
 
-        Debug.Log("Build Complete");
+        //把描述文件打包bundle
+        ms_BuildManifestBundleProfiler.Start();
+        BuildManifest();
+        ms_BuildManifestBundleProfiler.Stop();
+        
+        EditorUtility.ClearProgressBar();
+
+        ms_BuildProfiler.Stop();
+
+        Debug.Log($"打包完成{ms_BuildProfiler}");
     }
     /// <summary>
     /// 收集打包bundle的信息
@@ -642,7 +661,52 @@ public static class Builder
         EditorUtility.DisplayProgressBar($"{nameof(ClearAssetBundle)}", "清除多余的AssetBundle文件", max);
     }
     
-    
+    /// <summary>
+    /// 把Resource.bytes、bundle.bytes、Dependency.bytes 打包assetbundle
+    /// </summary>
+    private static void BuildManifest()
+    {
+        float min = ms_BuildManifestProgress.x;
+        float max = ms_BuildManifestProgress.y;
+
+        EditorUtility.DisplayProgressBar($"{nameof(BuildManifest)}", "将Manifest打包成AssetBundle", min);
+
+        if (!Directory.Exists(TempBuildPath))
+            Directory.CreateDirectory(TempBuildPath);
+
+        string prefix = Application.dataPath.Replace("/Assets", "/").Replace("\\", "/");
+
+        AssetBundleBuild manifest = new AssetBundleBuild();
+        manifest.assetBundleName = $"{MANIFEST}{BUNDLE_SUFFIX}";
+        manifest.assetNames = new string[3]
+        {
+            ResourcePath_Binary.Replace(prefix,""),
+            BundlePath_Binary.Replace(prefix,""),
+            DependencyPath_Binary.Replace(prefix,""),
+        };
+
+        EditorUtility.DisplayProgressBar($"{nameof(BuildManifest)}", "将Manifest打包成AssetBundle", min + (max - min) * 0.5f);
+
+        AssetBundleManifest assetBundleManifest = BuildPipeline.BuildAssetBundles(TempBuildPath, new AssetBundleBuild[] { manifest }, BuildAssetBundleOptions, EditorUserBuildSettings.activeBuildTarget);
+
+        //把文件copy到build目录
+        if (assetBundleManifest)
+        {
+            string manifestFile = $"{TempBuildPath}/{MANIFEST}{BUNDLE_SUFFIX}";
+            string target = $"{buildPath}/{MANIFEST}{BUNDLE_SUFFIX}";
+            if (File.Exists(manifestFile))
+            {
+                File.Copy(manifestFile, target);
+            }
+        }
+
+        //删除临时目录
+        if (Directory.Exists(TempBuildPath))
+            Directory.Delete(TempBuildPath, true);
+
+        EditorUtility.DisplayProgressBar($"{nameof(BuildManifest)}", "将Manifest打包成AssetBundle", max);
+    }
+ 
     /// <summary>
     /// 获取指定路径的文件，
     /// 递归扫描 buildItem.assetPath 指定的目录及其子目录，把符合后缀规则的文件路径存到 tempFiles
