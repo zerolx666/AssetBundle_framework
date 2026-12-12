@@ -5,6 +5,9 @@
 /[Uu]ser[Ss]ettings/
 /[Bb]uild/
 /[Bb]uilds/
+/AssetBundle/
+/Assets/Temp/
+/Assets/Temp.meta
 /.idea/
 /.vs/
 /.vscode/

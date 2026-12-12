@@ -345,7 +345,7 @@ public static class Builder
             string assetUrl = pair.Key;
             string bundleName = buildSetting.GetBundleName(assetUrl, pair.Value);
 
-            //没有bundlename的资源作为外部资源
+            //没有bundlename的资源会把它记录到未匹配列表
             if (bundleName == null)
             {
                 notInRuleList.Add(assetUrl);
