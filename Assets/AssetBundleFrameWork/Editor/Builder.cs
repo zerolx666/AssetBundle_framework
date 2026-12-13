@@ -101,8 +101,6 @@ public static class Builder
     /// </summary>
     public readonly static string BundlePath_Binary = $"{TempPath}/Bundle.bytes";
     
-    
-    
     /// <summary>
     /// 资源依赖描述--文本
     /// </summary>
@@ -186,7 +184,7 @@ public static class Builder
         LoadSetting(BuildSettingPath);
         ms_LoadBuildSettingProfiler.Stop();
         
-        //搜集bundle信息
+        //搜集bundle信息，
         ms_CollectProfiler.Start();
         Dictionary<string, List<string>> bundleDic = Collect();
         ms_CollectProfiler.Stop();
@@ -225,11 +223,13 @@ public static class Builder
         
         //搜集所有文件的依赖关系
         ms_CollectDependencyProfiler.Start();
-        Dictionary<string,List<string>> dependencyDic =CollectDependency(files);
+        //dependencyDic:KEY:资源路径，value:依赖资源路径列表，记录一个资源引用哪些资源
+        Dictionary<string,List<string>> dependencyDic = CollectDependency(files);
         ms_CollectDependencyProfiler.Stop();
         
         //标记所有资源的信息
-        Dictionary<string,EResourceType> assetDic = new Dictionary<string,EResourceType>();//assetDic=资源路径 → 资源类型
+        //assetDic=KEY资源路径 → VALUE资源类型,记录资源的来源类型
+        Dictionary<string,EResourceType> assetDic = new Dictionary<string,EResourceType>();
         //被打包配置分析到的直接设置为Direct
         foreach (string url in files)
         {
@@ -243,7 +243,8 @@ public static class Builder
                 assetDic.Add(url,EResourceType.Dependency);
             }
         }
-        //该字段保存的是bundle对应的资源
+        //该bundleDic字段保存的是bundle对应的资源
+        //k=包名，v= 资源路径列表
         ms_CollectBundleProfiler.Start();
         Dictionary<string,List<string>> bundleDic = CollectBundle(buildSetting,assetDic,dependencyDic);
         ms_CollectBundleProfiler.Stop();
@@ -331,8 +332,9 @@ public static class Builder
         //进度条
         float min = ms_CollectBundleInfoProgress.x;
         float max = ms_CollectBundleInfoProgress.y;
-        
         EditorUtility.DisplayProgressBar($"{nameof(CollectBundle)}","搜集bundle信息",min);
+        
+        
         //最终结果，Bundle 名称 -> 资源路径列表
         Dictionary<string, List<string>> bundleDic = new Dictionary<string, List<string>>();
         //暂存那些没有得到 Bundle 名称的资源
@@ -343,6 +345,8 @@ public static class Builder
         {
             index++;
             string assetUrl = pair.Key;
+            
+            //// 根据资源路径和资源类型，计算它所属的 Bundle
             string bundleName = buildSetting.GetBundleName(assetUrl, pair.Value);
 
             //没有bundlename的资源会把它记录到未匹配列表
@@ -354,6 +358,7 @@ public static class Builder
             
             //按bundle名称分组
             List<string> list;
+            // 第一次遇到这个 Bundle 时，创建资源列表
             if (!bundleDic.TryGetValue(bundleName, out list))
             {
                 list = new List<string>();
@@ -394,7 +399,7 @@ public static class Builder
     /// </summary>
     /// <param name="assetDic"></param>
     /// <param name="bundleDic"></param>
-    /// <param name="dependencyDic"></param>
+    /// <param name="dependencyDic记录一个资源引用哪些资源"></param>
     private static void GenerateManifest(Dictionary<string, EResourceType> assetDic,
         Dictionary<string,List<string>> bundleDic,Dictionary<string,List<string>> dependencyDic)
     {
@@ -407,7 +412,8 @@ public static class Builder
         if(!Directory.Exists(TempPath))
             Directory.CreateDirectory(TempPath);
         
-        //资源映射ID
+        //assetIdDic,资源映射ID
+        //k资源路径 → v资源 ID
         Dictionary<string,ushort> assetIdDic = new Dictionary<string, ushort>();
 
         #region 生成资源描述信息
@@ -424,6 +430,7 @@ public static class Builder
             StringBuilder resourceSb = new StringBuilder();
             MemoryStream resourceMs = new MemoryStream();
             BinaryWriter resourceBw = new BinaryWriter(resourceMs);
+            
             if (assetDic.Count > ushort.MaxValue)
             {
                 EditorUtility.ClearProgressBar();
@@ -432,19 +439,28 @@ public static class Builder
             
             //写入个数
             resourceBw.Write((ushort)assetDic.Count);
+            //取出所有的资源路径并排序
             List<string> keys = new List<string>(assetDic.Keys);
             keys.Sort();
 
             for (ushort i = 0; i < keys.Count; i++)
             {
                 string assetUrl = keys[i];
+                //建立路径->ID的映射
                 assetIdDic.Add(assetUrl, i);
+                //文本记录ID和路径
                 resourceSb.AppendLine($"{i}\t{assetUrl}");
+                //二进制中按顺序记录路径
                 resourceBw.Write(assetUrl);
             }
+            
+            //Flush=刷新缓存区,resourceMs是MemoryStream
             resourceMs.Flush();
+            //获得二进制数据的底层数组
             byte[] buffer = resourceMs.GetBuffer();
+            //关闭二进制写入器
             resourceBw.Close();
+            
             //写入资源描述文本文件
             File.WriteAllText(ResourcePath_Text, resourceSb.ToString(), Encoding.UTF8);
             File.WriteAllBytes(ResourcePath_Binary, buffer);
@@ -478,21 +494,24 @@ public static class Builder
 
             foreach (var kv in bundleDic)
             {
-                string bundleName = kv.Key;
-                List<string> assets = kv.Value;
+                string bundleName = kv.Key;//包名
+                List<string> assets = kv.Value;//包内资源
                 
-                //写入bundle
+                //写入bundle名称
                 bundleSb.AppendLine(bundleName);
                 bundleBw.Write(bundleName);
                 
-                //写入资源个数
+                //写入这个包中资源的个数
                 bundleBw.Write((ushort)assets.Count);
 
                 for (int i = 0; i < assets.Count; i++)
                 {
-                    string assetUrl=assets[i];
-                    ushort assetId=assetIdDic[assetUrl];
+                    string assetUrl = assets[i];
+                    ushort assetId = assetIdDic[assetUrl];
+                    
+                    //文本保留路径，便于查看
                     bundleSb.AppendLine($"\t{assetUrl}");
+                    //二进制保存资源ID
                     bundleBw.Write(assetId);
                 }
                
@@ -503,8 +522,6 @@ public static class Builder
             //写入bundle文本文件
             File.WriteAllText(BundlePath_Text, bundleSb.ToString(), Encoding.UTF8);
             File.WriteAllBytes(BundlePath_Binary, buffer);
-           
-            
         }
                 
 
@@ -534,20 +551,24 @@ public static class Builder
             
             foreach (var kv in dependencyDic)
             {
-                List<string> dependencyAssets = kv.Value;
-
+                List<string> dependencyAssets = kv.Value;//依赖资源
+                
+                //没有依赖的资源，跳过这一项
                 if (dependencyAssets.Count == 0)
                     continue;
 
-                string assetUrl = kv.Key;
+                string assetUrl = kv.Key;//资源路径
                 List<ushort> ids = new List<ushort>();
+                //第一个ID保存当前资源
                 ids.Add(assetIdDic[assetUrl]);
 
-                string content = assetUrl;
+                string content = assetUrl;//资源路径
                 for (int i = 0; i < dependencyAssets.Count; i++)
                 {
-                    string dependencyAssetUrl = dependencyAssets[i];
+                    string dependencyAssetUrl = dependencyAssets[i];//依赖资源
                     content += $"\t{dependencyAssetUrl}";
+                    
+                    //后面的ID保存当前资源的直接依赖
                     ids.Add(assetIdDic[dependencyAssetUrl]);
                 }
                 
@@ -569,12 +590,15 @@ public static class Builder
                 //写入资源数
                 List<ushort> ids = dependencyList[i];
                 dependencyBw.Write((ushort)ids.Count);
+                
                 for(int ii=0;ii<ids.Count;ii++)
                     dependencyBw.Write(ids[ii]);
             }
+            
             dependencyMs.Flush();
-            byte[] buffer =dependencyMs.GetBuffer();
+            byte[] buffer = dependencyMs.GetBuffer();
             dependencyBw.Close();
+            
             //写入资源依赖描述文件
             File.WriteAllText(DependencyPath_Text, dependencySb.ToString(), Encoding.UTF8);
             File.WriteAllBytes(DependencyPath_Binary, buffer);
