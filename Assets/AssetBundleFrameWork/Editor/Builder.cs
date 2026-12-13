@@ -185,6 +185,7 @@ public static class Builder
         ms_LoadBuildSettingProfiler.Stop();
         
         //搜集bundle信息，
+        //bundleDic：bundle名称->资源路径列表，记录一个包包含哪些资源
         ms_CollectProfiler.Start();
         Dictionary<string, List<string>> bundleDic = Collect();
         ms_CollectProfiler.Stop();
