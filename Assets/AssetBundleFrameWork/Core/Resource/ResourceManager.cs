@@ -41,13 +41,17 @@ namespace AssetBundleFrameWork.Core.Resource
         /// <param name="offset">获取bundle的偏移</param>
         public void Initialize(string platform, Func<string, string> getFileCallback, bool editor, ulong offset)
         {
+            //是否使用编辑器资源加载模式？如果是则返回
             m_Editor = editor;
             if (m_Editor)
                 return;
 
             BundleManager.instance.Initialize(platform, getFileCallback, offset);
-
+            
+            //获取manifest.ab完整路径
             string manifestBunldeFile = getFileCallback.Invoke(MANIFEST_BUNDLE);
+            
+            // 加载manifest.ab
             AssetBundle manifestAssetBundle = AssetBundle.LoadFromFile(manifestBunldeFile, 0, offset);
 
             TextAsset resourceTextAsset = manifestAssetBundle.LoadAsset(RESOURCE_ASSET_NAME) as TextAsset;
@@ -73,10 +77,11 @@ namespace AssetBundleFrameWork.Core.Resource
                 ushort resourceCount = resourceBinaryReader.ReadUInt16();
                 for (ushort i = 0; i < resourceCount; i++)
                 {
+                    //读取资源路径
                     string assetUrl = resourceBinaryReader.ReadString();
+                    //保存编号和路径
                     assetUrlDic.Add(i, assetUrl);
                 }
-
             }
 
             #endregion
@@ -98,8 +103,11 @@ namespace AssetBundleFrameWork.Core.Resource
                     ushort resourceCount = bundleBinaryReader.ReadUInt16();
                     for (int ii = 0; ii < resourceCount; ii++)
                     {
+                        //读取资源ID
                         ushort assetId = bundleBinaryReader.ReadUInt16();
+                        //根据ID找到资源路径
                         string assetUrl = assetUrlDic[assetId];
+                        //保存资源与AB包的对应关系
                         ResourceBunldeDic.Add(assetUrl, bundleFileUrl);
                     }
                 }
@@ -115,20 +123,26 @@ namespace AssetBundleFrameWork.Core.Resource
                 BinaryReader dependencyBinaryReader = new BinaryReader(dependencyMemoryStream);
                 //获取依赖链个数
                 ushort dependencyCount = dependencyBinaryReader.ReadUInt16();
+                
                 for (int i = 0; i < dependencyCount; i++)
                 {
                     //获取资源个数
                     ushort resourceCount = dependencyBinaryReader.ReadUInt16();
+                    //第一个ID是当前资源本身
                     ushort assetId = dependencyBinaryReader.ReadUInt16();
                     string assetUrl = assetUrlDic[assetId];
+                    
+                    //获取依赖资源路径
                     List<string> dependencyList = new List<string>(resourceCount);
+                    // 从第二个 ID 开始，才是它依赖的资源
                     for (int ii = 1; ii < resourceCount; ii++)
                     {
                         ushort dependencyAssetId = dependencyBinaryReader.ReadUInt16();
                         string dependencyUrl = assetUrlDic[dependencyAssetId];
+                        //添加到依赖列表
                         dependencyList.Add(dependencyUrl);
                     }
-
+                    // 建立“当前资源路径 → 依赖资源路径列表”的对应关系
                     ResourceDependencyDic.Add(assetUrl, dependencyList);
                 }
             }

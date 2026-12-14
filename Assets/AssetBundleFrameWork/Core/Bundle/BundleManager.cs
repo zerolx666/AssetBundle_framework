@@ -37,16 +37,19 @@ namespace AssetBundleFrameWork.Core.Bundle
             m_GetFileCallback = getFileCallback;
             this.offset = offset;
             
+            //通过回调获取完整路径
             string assetBundleManifestFile = getFileCallback.Invoke(platform);
+            //加载平台对应的AB包
             AssetBundle manifestAssetBundle = AssetBundle.LoadFromFile(assetBundleManifestFile);
              
+            // 读取包内所有资源
             Object[] objs = manifestAssetBundle.LoadAllAssets();
 
             if (objs.Length == 0)
             {
                 throw new Exception($"{nameof(BundleManager)}.{nameof(Initialize)}() AssetBundleManifest load fail.");
             }
-            
+            //保存AB包的依赖信息 
             m_AssetBundleManifest = objs[0] as AssetBundleManifest;
             
 

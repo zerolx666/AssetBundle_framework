@@ -14,8 +14,10 @@ public class NewBehaviourScript : MonoBehaviour
     // Start is called before the first frame update
     void Start()
     {
+        //获取当前运行的平台
         Platform = GetPlatform();
         //Application.dataPath=UNITY封装好的路径
+        //获取AB包所在的目录
         PrefixPath = Path.GetFullPath(Path.Combine(Application.dataPath, "../../AssetBundle")).Replace("\\", "/");
         PrefixPath += $"/{Platform}";
         ResourceManager.instance.Initialize(GetPlatform(), GetFileUrl, false, 0);
