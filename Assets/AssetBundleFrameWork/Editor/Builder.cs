@@ -627,17 +627,17 @@ public static class Builder
         if(!Directory.Exists(buildPath))
             Directory.CreateDirectory(buildPath);
         
+        //启动构建
         AssetBundleManifest manifest = BuildPipeline.BuildAssetBundles
             (buildPath, GetBuilds(bundleDic), BuildAssetBundleOptions, EditorUserBuildSettings.activeBuildTarget);
         
+        
         EditorUtility.DisplayProgressBar($"{nameof(BuildBundle)}", "打包AssetBundle", max);
-        
         return manifest;
-        
     }
     
     /// <summary>
-    /// 获取所有需要打包的AssetBundleBuild
+    /// 获取所有需要打包的AssetBundleBuild,返回一个unity的AssetBundleBuild[]数组
     /// </summary>
     /// <param name="bundleTable">bunlde信息</param>
     /// <returns></returns>
@@ -649,6 +649,7 @@ public static class Builder
         {
             assetBundleBuilds[index++] = new AssetBundleBuild()
             {
+                // 将项目字典的键和值映射到 Unity 的字段
                 assetBundleName = pair.Key,
                 assetNames = pair.Value.ToArray(),
             };
@@ -666,9 +667,10 @@ public static class Builder
     {
         float min = ms_ClearBundleProgress.x;
         float max = ms_ClearBundleProgress.y;
-
+        // 显示清理阶段开始
         EditorUtility.DisplayProgressBar($"{nameof(ClearAssetBundle)}", "清除多余的AssetBundle文件", min);
-
+        
+        // 递归取得目录下的文件，再转换成便于移除保留项的集合
         List<string> fileList = GetFiles(path, null, null);
         HashSet<string> fileSet = new HashSet<string>(fileList);
 
@@ -677,10 +679,11 @@ public static class Builder
             fileSet.Remove($"{path}{bundle}");
             fileSet.Remove($"{path}{bundle}{BUNDLE_MANIFEST_SUFFIX}");
         }
-
+        // 保留当前平台的总 Manifest 及其说明文件
         fileSet.Remove($"{path}{PLATFORM}");
         fileSet.Remove($"{path}{PLATFORM}{BUNDLE_MANIFEST_SUFFIX}");
-
+        
+        // 集合中剩下的文件会被并行删除
         Parallel.ForEach(fileSet, ParallelOptions, File.Delete);
 
         EditorUtility.DisplayProgressBar($"{nameof(ClearAssetBundle)}", "清除多余的AssetBundle文件", max);
@@ -693,16 +696,17 @@ public static class Builder
     {
         float min = ms_BuildManifestProgress.x;
         float max = ms_BuildManifestProgress.y;
-
         EditorUtility.DisplayProgressBar($"{nameof(BuildManifest)}", "将Manifest打包成AssetBundle", min);
 
         if (!Directory.Exists(TempBuildPath))
             Directory.CreateDirectory(TempBuildPath);
-
+        
+        // 获得前缀，后面通过去掉这个前缀，把绝对路径变成工程相对路径
         string prefix = Application.dataPath.Replace("/Assets", "/").Replace("\\", "/");
 
         AssetBundleBuild manifest = new AssetBundleBuild();
         manifest.assetBundleName = $"{MANIFEST}{BUNDLE_SUFFIX}";
+        
         manifest.assetNames = new string[3]
         {
             ResourcePath_Binary.Replace(prefix,""),
@@ -712,13 +716,19 @@ public static class Builder
 
         EditorUtility.DisplayProgressBar($"{nameof(BuildManifest)}", "将Manifest打包成AssetBundle", min + (max - min) * 0.5f);
 
-        AssetBundleManifest assetBundleManifest = BuildPipeline.BuildAssetBundles(TempBuildPath, new AssetBundleBuild[] { manifest }, BuildAssetBundleOptions, EditorUserBuildSettings.activeBuildTarget);
+        // 按指定任务，把描述文件包构建到临时输出目录
+        AssetBundleManifest assetBundleManifest = BuildPipeline.BuildAssetBundles
+                (TempBuildPath, //将构建产物输出到临时目录
+                new AssetBundleBuild[] { manifest }, //创建一个只有一条任务的数组，要求构建刚才配置的包
+                BuildAssetBundleOptions, //沿用项目之前设置的构建选项
+                EditorUserBuildSettings.activeBuildTarget);//使用编辑器当前的目标平台
 
         //把文件copy到build目录
         if (assetBundleManifest)
         {
-            string manifestFile = $"{TempBuildPath}/{MANIFEST}{BUNDLE_SUFFIX}";
-            string target = $"{buildPath}/{MANIFEST}{BUNDLE_SUFFIX}";
+            string manifestFile = $"{TempBuildPath}/{MANIFEST}{BUNDLE_SUFFIX}";//例子C:/Game/AB/TempBuild/manifest.ab
+            string target = $"{buildPath}/{MANIFEST}{BUNDLE_SUFFIX}";//例子C:/Game/AB/Build/WINDOWS//manifest.ab
+            
             if (File.Exists(manifestFile))
             {
                 File.Copy(manifestFile, target);
