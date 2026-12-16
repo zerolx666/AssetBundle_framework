@@ -1,0 +1,77 @@
+﻿using UnityEngine;
+
+namespace AssetBundleFrameWork.Core.Resource
+{
+    internal abstract class AResource : CustomYieldInstruction, IResource
+    {
+        /// <summary>
+        /// 加载完成的资源 
+        /// </summary>
+        public virtual Object asset { get; protected set; }
+        
+        /// <summary>
+        /// 依赖资源
+        /// </summary>
+        internal AResource[] dependencies { get; set; }
+
+        /// <summary>
+        /// Asset对应的Url
+        /// </summary>
+        public string url { get; set; }
+        
+        
+
+        
+        /// <summary>
+        /// 引用计数器
+        /// </summary>
+        internal int reference { get; set; }
+        
+        public Object GetAsset()
+        {
+            return asset;
+        }
+        
+        //是否加载完成
+        internal bool done { get; set; }
+        
+        /// <summary>
+        /// 增加引用
+        /// </summary>
+        internal void AddReference()
+        {
+            ++reference;
+        }
+        
+        /// <summary>
+        /// 加载资源
+        /// </summary>
+        internal abstract void Load();
+        
+        public GameObject Instantiate()
+        {
+            Object obj = asset;
+
+            if (!obj)
+                return null;
+
+            if (!(obj is GameObject))
+                return null;
+
+            return Object.Instantiate(obj) as GameObject;
+        }
+        
+        public GameObject Instantiate(Transform parent, bool instantiateInWorldSpace)
+        {
+            Object obj = asset;
+
+            if (!obj)
+                return null;
+
+            if (!(obj is GameObject))
+                return null;
+
+            return Object.Instantiate(obj, parent, instantiateInWorldSpace) as GameObject;
+        }
+    }
+}
