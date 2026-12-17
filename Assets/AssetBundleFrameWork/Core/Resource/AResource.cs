@@ -1,4 +1,7 @@
-﻿using UnityEngine;
+﻿using System;
+using AssetBundleFramework;
+using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace AssetBundleFrameWork.Core.Resource
 {
@@ -18,8 +21,24 @@ namespace AssetBundleFrameWork.Core.Resource
         /// Asset对应的Url
         /// </summary>
         public string url { get; set; }
+            
+        /// <summary>
+        /// 引用的Bundle
+        /// </summary>
+        internal ABundle bundle { get; set; }
         
+        /// <summary>
+        /// 加载资源
+        /// </summary>
+        internal abstract void LoadAsset();
         
+        /// <summary>
+        /// 加载完成回调
+        /// </summary>
+        internal Action<AResource> finishedCallback { get; set; }
+          
+        //是否加载完成
+        internal bool done { get; set; }
 
         
         /// <summary>
@@ -31,10 +50,7 @@ namespace AssetBundleFrameWork.Core.Resource
         {
             return asset;
         }
-        
-        //是否加载完成
-        internal bool done { get; set; }
-        
+      
         /// <summary>
         /// 增加引用
         /// </summary>
@@ -60,6 +76,30 @@ namespace AssetBundleFrameWork.Core.Resource
 
             return Object.Instantiate(obj) as GameObject;
         }
+        /// <summary>
+        /// 刷新异步资源（当同步资源的依赖包含异步时，需要立即刷新返回）
+        /// </summary>
+        internal void FreshAsyncAsset()
+        {
+            if (done)
+                return;
+
+            if (dependencies != null)
+            {
+                for (int i = 0; i < dependencies.Length; i++)
+                {
+                    AResource resource = dependencies[i];
+                    resource.FreshAsyncAsset();
+                }
+            }
+
+            if (this is AResourceAsync)
+            {
+                LoadAsset();
+            }
+        }
+        
+        
         
         public GameObject Instantiate(Transform parent, bool instantiateInWorldSpace)
         {

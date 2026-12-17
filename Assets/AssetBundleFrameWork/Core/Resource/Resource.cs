@@ -1,4 +1,7 @@
-﻿namespace AssetBundleFrameWork.Core.Resource
+﻿using System;
+using AssetBundleFrameWork.Core.Bundle;
+
+namespace AssetBundleFrameWork.Core.Resource
 {
     internal class Resource : AResource
     {
@@ -22,5 +25,36 @@
             bundle = BundleManager.instance.Load(bundleUrl);
             LoadAsset();
         }
+        
+        
+        
+        /// <summary>
+        /// 加载资源
+        /// </summary>
+        internal override void LoadAsset()
+        {
+            if (bundle == null)
+                throw new Exception($"{nameof(Resource)}.{nameof(LoadAsset)}() {nameof(bundle)} is null.");
+
+            //正在异步加载的资源要变成同步
+            FreshAsyncAsset();
+
+            if (!bundle.isStreamedSceneAssetBundle)
+                asset = bundle.LoadAsset(url, typeof(Object));
+
+            asset = bundle.LoadAsset(url, typeof(Object));
+
+            done = true;
+
+            if (finishedCallback != null)
+            {
+                Action<AResource> tempCallback = finishedCallback;
+                finishedCallback = null;
+                tempCallback.Invoke(this);
+            }
+        }
     }
+    
+    
+
 }
