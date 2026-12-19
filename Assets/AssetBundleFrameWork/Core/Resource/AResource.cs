@@ -64,6 +64,24 @@ namespace AssetBundleFrameWork.Core.Resource
         /// </summary>
         internal abstract void Load();
         
+        /// <summary>
+        /// 卸载资源
+        /// </summary>
+        internal abstract void UnLoad();
+ 
+        /// <summary>
+        /// 减少引用
+        /// </summary>
+        internal void ReduceReference()
+        {
+            --reference;
+
+            if (reference < 0)
+            {
+                throw new Exception($"{GetType()}.{nameof(ReduceReference)}() less than 0,{nameof(url)}:{url}.");
+            }
+        }
+        
         public GameObject Instantiate()
         {
             Object obj = asset;

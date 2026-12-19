@@ -49,7 +49,7 @@ public class NewBehaviourScript : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        
+        ResourceManager.instance.Update();
     }
     
     private string GetPlatform()

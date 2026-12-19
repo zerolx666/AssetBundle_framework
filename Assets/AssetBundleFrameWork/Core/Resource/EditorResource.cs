@@ -1,4 +1,5 @@
 ﻿using System;
+using UnityEngine;
 using Object=UnityEngine.Object;
 
 namespace AssetBundleFrameWork.Core.Resource
@@ -34,6 +35,22 @@ namespace AssetBundleFrameWork.Core.Resource
                 finishedCallback = null;
                 tempCallback.Invoke(this);
             }
+        }
+        
+        /// <summary>
+        /// 卸载资源
+        /// </summary>
+        internal override void UnLoad()
+        {
+            if (asset != null && !(asset is GameObject))
+            {
+                Resources.UnloadAsset(base.asset);
+                asset = null;
+            }
+
+            asset = null;
+            //awaiter = null;
+            finishedCallback = null;
         }
     }
 }

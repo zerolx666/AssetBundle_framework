@@ -79,7 +79,32 @@ namespace AssetBundleFrameWork.Core.Bundle
 
             return assetBundle.LoadAssetAsync(name, type);
         }
-        
+
+        /// <summary>
+        /// 卸载bundle
+        /// </summary>
+        internal override void UnLoad()
+        {
+            if (assetBundle)
+            {
+                assetBundle.Unload(true);
+            }
+            else
+            {
+                //正在异步加载的资源也要切到主线程进行释放
+                if (m_AssetBundleCreateRequest != null)
+                {
+                    assetBundle = m_AssetBundleCreateRequest.assetBundle;
+                }
+
+                if (assetBundle)
+                {
+                    assetBundle.Unload(true);
+                }
+            }
+        }
+
+
         internal override bool Update()
         {
             if (done)

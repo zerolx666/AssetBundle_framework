@@ -97,7 +97,35 @@ namespace AssetBundleFrameWork.Core.Bundle
         {
             return LoadInternal(url, false);
         }
+        
+        /// <summary>
+        /// 卸载bundle
+        /// </summary>
+        /// <param name="bundle">要卸载的bundle</param>
+        internal void UnLoad(ABundle bundle)
+        {
+            if (bundle == null)
+                throw new ArgumentException($"{nameof(BundleManager)}.{nameof(UnLoad)}() bundle is null.");
 
+            //引用-1
+            bundle.ReduceReference();
+
+            //引用为0,直接释放
+            if (bundle.reference == 0)
+            {
+                WillUnload(bundle);
+            }
+        }
+        
+        /// <summary>
+        /// 即将要释放的资源
+        /// </summary>
+        /// <param name="resource"></param>
+        private void WillUnload(ABundle bundle)
+        {
+            m_NeedUnloadList.AddLast(bundle);
+        }
+        
         /// <summary>
         /// 内部加载bundle
         /// </summary>
@@ -162,6 +190,53 @@ namespace AssetBundleFrameWork.Core.Bundle
         internal ABundle LoadAsync(string url)
         {
             return LoadInternal(url, true);
+        }
+        
+        public void Update()
+        {
+            for (int i = 0; i < m_AsyncList.Count; i++)
+            {
+                if (m_AsyncList[i].Update())
+                {
+                    m_AsyncList.RemoveAt(i);
+                    i--;
+                }
+            }
+        }
+        
+        public void LateUpdate()
+        {
+            if (m_NeedUnloadList.Count == 0)
+                return;
+
+            while (m_NeedUnloadList.Count > 0)
+            {
+                ABundle bundle = m_NeedUnloadList.First.Value;
+                m_NeedUnloadList.RemoveFirst();
+                if (bundle == null)
+                    continue;
+
+                m_BundleDic.Remove(bundle.url);
+
+                if (!bundle.done && bundle is BundleAsync)
+                {
+                    BundleAsync bundleAsync = bundle as BundleAsync;
+                    if (m_AsyncList.Contains(bundleAsync))
+                        m_AsyncList.Remove(bundleAsync);
+                }
+
+                bundle.UnLoad();
+
+                //依赖引用-1
+                if (bundle.dependencies != null)
+                {
+                    for (int i = 0; i < bundle.dependencies.Length; i++)
+                    {
+                        ABundle temp = bundle.dependencies[i];
+                        UnLoad(temp);
+                    }
+                }
+            }
         }
     }
 }
