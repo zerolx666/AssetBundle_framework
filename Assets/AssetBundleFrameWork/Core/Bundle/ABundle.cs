@@ -33,6 +33,15 @@ namespace AssetBundleFramework
         /// 是否是场景
         /// </summary>
         internal bool isStreamedSceneAssetBundle { get; set; }
+        
+        /// <summary>
+        /// 异步加载资源
+        /// </summary>
+        /// <param name="name">资源名称</param>
+        /// <param name="type">资源Type</param>
+        /// <returns>AssetBundleRequest</returns>
+        internal abstract AssetBundleRequest LoadAssetAsync(string name, Type type);
+        
         /// <summary>
         /// 增加引用
         /// </summary>

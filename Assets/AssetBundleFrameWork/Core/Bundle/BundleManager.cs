@@ -153,5 +153,15 @@ namespace AssetBundleFrameWork.Core.Bundle
 
             return bundle;
         }
+        
+        
+        /// <summary>
+        /// 异步加载bundle
+        /// </summary>
+        /// <param name="url">asset路径</param>
+        internal ABundle LoadAsync(string url)
+        {
+            return LoadInternal(url, true);
+        }
     }
 }

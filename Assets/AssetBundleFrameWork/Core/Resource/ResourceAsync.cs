@@ -1,4 +1,7 @@
 ﻿using System;
+using AssetBundleFrameWork.Core.Bundle;
+using UnityEngine;
+using Object = System.Object;
 
 namespace AssetBundleFrameWork.Core.Resource
 {
@@ -6,6 +9,10 @@ namespace AssetBundleFrameWork.Core.Resource
     {
         public override bool keepWaiting => !done;
         
+        /// <summary>
+        /// 异步加载资源的AssetBundleRequest
+        /// </summary>
+        private AssetBundleRequest m_AssetBundleRequest;
         
         /// <summary>
         /// 加载资源
@@ -24,5 +31,36 @@ namespace AssetBundleFrameWork.Core.Resource
 
             bundle = BundleManager.instance.LoadAsync(bundleUrl);
         }
+        
+        /// <summary>
+        /// 加载资源
+        /// </summary>
+        internal override void LoadAsset()
+        {
+            if (bundle == null)
+                throw new Exception($"{nameof(ResourceAsync)}.{nameof(LoadAsset)}() {nameof(bundle)} is null.");
+
+            if (!bundle.isStreamedSceneAssetBundle)
+            {
+                if (m_AssetBundleRequest != null)
+                {
+                    asset = m_AssetBundleRequest.asset;
+                }
+                else
+                {
+                    asset = bundle.LoadAsset(url, typeof(Object));
+                }
+            }
+
+            done = true;
+
+            if (finishedCallback != null)
+            {
+                Action<AResource> tempCallback = finishedCallback;
+                finishedCallback = null;
+                tempCallback.Invoke(this);
+            }
+        }
+
     }
 }
