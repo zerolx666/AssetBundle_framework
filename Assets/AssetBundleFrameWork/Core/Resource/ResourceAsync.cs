@@ -51,7 +51,7 @@ namespace AssetBundleFrameWork.Core.Resource
             m_AssetBundleRequest = null;
             BundleManager.instance.UnLoad(bundle);
             bundle = null;
-            //awaiter = null;
+            awaiter = null;
             finishedCallback = null;
         }
         

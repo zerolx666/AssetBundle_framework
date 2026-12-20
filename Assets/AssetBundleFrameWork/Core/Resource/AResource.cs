@@ -11,7 +11,10 @@ namespace AssetBundleFrameWork.Core.Resource
         /// 加载完成的资源 
         /// </summary>
         public virtual Object asset { get; protected set; }
-        
+        /// <summary>
+        /// awaiter
+        /// </summary>
+        internal ResourceAwaiter awaiter { get; set; }
         /// <summary>
         /// 依赖资源
         /// </summary>

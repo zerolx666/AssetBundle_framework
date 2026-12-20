@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using AssetBundleFramework;
 using AssetBundleFrameWork.Core.Bundle;
 using UnityEngine;
 
@@ -284,6 +285,33 @@ namespace AssetBundleFrameWork.Core.Resource
             return resource;
         }
         
+        /// <summary>
+        /// 异步加载资源
+        /// </summary>
+        /// <param name="url">资源Url</param>
+        /// <returns></returns>
+        public ResourceAwaiter LoadWithAwaiter(string url)
+        {
+            AResource resource = LoadInternal(url, true, false);
+
+            if (resource.done)
+            {
+                if (resource.awaiter == null)
+                {
+                    resource.awaiter = new ResourceAwaiter();
+                    resource.awaiter.SetResult(resource as IResource);
+                }
+
+                return resource.awaiter;
+            }
+
+            if (resource.awaiter == null)
+                resource.awaiter = new ResourceAwaiter();
+
+            return resource.awaiter;
+        }
+        
+        
         public void Update()
         {
             BundleManager.instance.Update();
@@ -296,10 +324,10 @@ namespace AssetBundleFrameWork.Core.Resource
                     m_AsyncList.RemoveAt(i);
                     i--;
 
-                    /*if (resourceAsync.awaiter != null)
+                    if (resourceAsync.awaiter != null)
                     {
                         resourceAsync.awaiter.SetResult(resourceAsync as IResource);
-                    }*/
+                    }
                 }
             }
         }

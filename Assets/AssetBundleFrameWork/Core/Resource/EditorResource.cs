@@ -49,7 +49,7 @@ namespace AssetBundleFrameWork.Core.Resource
             }
 
             asset = null;
-            //awaiter = null;
+            awaiter = null;
             finishedCallback = null;
         }
         
