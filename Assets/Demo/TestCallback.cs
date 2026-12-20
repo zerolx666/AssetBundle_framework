@@ -4,7 +4,7 @@ using System.IO;
 using AssetBundleFrameWork.Core.Resource;
 using UnityEngine;
 
-public class NewBehaviourScript : MonoBehaviour
+public class TestCallback : MonoBehaviour
 {
     
     private string PrefixPath { get; set; }
@@ -20,7 +20,7 @@ public class NewBehaviourScript : MonoBehaviour
         //获取AB包所在的目录
         PrefixPath = Path.GetFullPath(Path.Combine(Application.dataPath, "../../AssetBundle")).Replace("\\", "/");
         PrefixPath += $"/{Platform}";
-        ResourceManager.instance.Initialize(GetPlatform(), GetFileUrl, false, 0);
+        ResourceManager.instance.Initialize(GetPlatform(), GetFileUrl, true, 0);
 
         Initialize();
     }

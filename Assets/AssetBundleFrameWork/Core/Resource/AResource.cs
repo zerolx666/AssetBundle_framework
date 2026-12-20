@@ -50,6 +50,9 @@ namespace AssetBundleFrameWork.Core.Resource
         {
             return asset;
         }
+        
+        public abstract T GetAsset<T>() where T : Object;
+
       
         /// <summary>
         /// 增加引用
