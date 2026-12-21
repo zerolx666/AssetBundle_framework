@@ -186,6 +186,7 @@ public class BuildSetting :ISupportInitialize
     /// <returns></returns>
     public string GetBundleName(string assetUrl,EResourceType resourceType)
     {
+        //获得资源的打包信息
         BuildItem buildItem =GetBuildItem(assetUrl);
 
         if (buildItem == null)
@@ -205,7 +206,7 @@ public class BuildSetting :ISupportInitialize
                     exist = true;
                 }
             }
-
+                                                    
             if (!exist)
             {
                 return null;
@@ -224,10 +225,12 @@ public class BuildSetting :ISupportInitialize
                     name = buildItem.assetPath.Substring(0, buildItem.assetPath.Length - 1);
                 name = $"{name}{Builder.BUNDLE_SUFFIX}".ToLowerInvariant();
                 break;
-             //按目录打包，它会截取资源所在的目录。   
+            
+             //按目录打包，它会截取资源所在的目录。，也就是给每个子文件夹打包  
             case EBundleType.Directory:
                 name = $"{assetUrl.Substring(0, assetUrl.LastIndexOf('/'))}{Builder.BUNDLE_SUFFIX}".ToLowerInvariant();
                 break;
+            
                 //逐文件打包
             case EBundleType.File:
                 name = $"{assetUrl}{Builder.BUNDLE_SUFFIX}".ToLowerInvariant();
@@ -236,7 +239,7 @@ public class BuildSetting :ISupportInitialize
             default:
                 throw new Exception($"无法获取{assetUrl}的BundleName");
         }
-
+        
         buildItem.Count += 1;
 
         return name;

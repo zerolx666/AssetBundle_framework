@@ -44,7 +44,7 @@ namespace AssetBundleFrameWork.Core.Bundle
         
         
         /// <summary>
-        /// 初始化
+        /// 初始化，读取包内资源
         /// </summary>
         /// <param name="platform">平台</param>
         /// <param name="getFileCallback">获取资源真实路径回调</param>
@@ -54,7 +54,7 @@ namespace AssetBundleFrameWork.Core.Bundle
             m_GetFileCallback = getFileCallback;
             this.offset = offset;
             
-            //通过回调获取完整路径
+            //通过回调获取完整AB包路径
             string assetBundleManifestFile = getFileCallback.Invoke(platform);
             //加载平台对应的AB包
             AssetBundle manifestAssetBundle = AssetBundle.LoadFromFile(assetBundleManifestFile);

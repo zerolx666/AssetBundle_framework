@@ -4,6 +4,9 @@ using System.IO;
 using AssetBundleFrameWork.Core.Resource;
 using UnityEngine;
 
+/// <summary>
+/// 相当于回调加载 Demo 的启动脚本
+/// </summary>
 public class TestCallback : MonoBehaviour
 {
     
@@ -25,16 +28,21 @@ public class TestCallback : MonoBehaviour
         Initialize();
     }
     
+    /// <summary>
+    /// 发起资源加载，先加载根UI，再加载子UI
+    /// </summary>
     private void Initialize()
     {
+        //预期先实例化 UIRoot
         ResourceManager.instance.LoadWithCallback("Assets/AssetBundle/UI/UIRoot.prefab", true, uiRootResource =>
         {
             uiRootResource.Instantiate();
-
+            //查找场景中的 Canvas
             Transform uiParent = GameObject.Find("Canvas").transform;
 
             ResourceManager.instance.LoadWithCallback("Assets/AssetBundle/UI/TestUI.prefab", true, testUIResource =>
             {
+                //实例化为 Canvas 的子物体
                 testUIResource.Instantiate(uiParent, false);
             });
         });

@@ -21,9 +21,11 @@ namespace AssetBundleFrameWork.Core.Resource
                 throw new Exception($"{nameof(Resource)}.{nameof(Load)}() {nameof(bundle)} not null.");
 
             string bundleUrl = null;
+            
+            //通过 ResourceBunldeDic 找到对应 Bundle 路径、同步加载 Bundle
             if (!ResourceManager.instance.ResourceBunldeDic.TryGetValue(url, out bundleUrl))
                 throw new Exception($"{nameof(Resource)}.{nameof(Load)}() {nameof(bundleUrl)} is null.");
-
+            
             bundle = BundleManager.instance.Load(bundleUrl);
             LoadAsset();
         }
@@ -63,11 +65,11 @@ namespace AssetBundleFrameWork.Core.Resource
 
             if (!bundle.isStreamedSceneAssetBundle)
                 asset = bundle.LoadAsset(url, typeof(Object));
-
+                
             asset = bundle.LoadAsset(url, typeof(Object));
-
+        
             done = true;
-
+            
             if (finishedCallback != null)
             {
                 Action<AResource> tempCallback = finishedCallback;

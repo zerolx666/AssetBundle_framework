@@ -27,6 +27,7 @@ namespace AssetBundleFrameWork.Core.Resource
                 throw new Exception($"{nameof(Resource)}.{nameof(Load)}() {nameof(bundle)} not null.");
 
             string bundleUrl = null;
+            //它前半段与同步版本相同：验证 URL 并查找 Bundle 路径；区别是最后调用 LoadAsync()
             if (!ResourceManager.instance.ResourceBunldeDic.TryGetValue(url, out bundleUrl))
                 throw new Exception($"{nameof(ResourceAsync)}.{nameof(Load)}() {nameof(bundleUrl)} is null.");
 

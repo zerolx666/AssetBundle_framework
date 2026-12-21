@@ -19,7 +19,7 @@ namespace AssetBundleFrameWork.Core.Resource
         /// 依赖资源
         /// </summary>
         internal AResource[] dependencies { get; set; }
-
+        
         /// <summary>
         /// Asset对应的Url
         /// </summary>
@@ -88,6 +88,7 @@ namespace AssetBundleFrameWork.Core.Resource
             }
         }
         
+        //安全实例化
         public GameObject Instantiate()
         {
             Object obj = asset;
@@ -100,6 +101,7 @@ namespace AssetBundleFrameWork.Core.Resource
 
             return Object.Instantiate(obj) as GameObject;
         }
+        
         /// <summary>
         /// 刷新异步资源（当同步资源的依赖包含异步时，需要立即刷新返回）
         /// </summary>

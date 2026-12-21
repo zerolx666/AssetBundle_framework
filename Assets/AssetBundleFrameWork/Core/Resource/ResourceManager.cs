@@ -74,7 +74,7 @@ namespace AssetBundleFrameWork.Core.Resource
             TextAsset resourceTextAsset = manifestAssetBundle.LoadAsset(RESOURCE_ASSET_NAME) as TextAsset;
             TextAsset bundleTextAsset = manifestAssetBundle.LoadAsset(BUNDLE_ASSET_NAME) as TextAsset;
             TextAsset dependencyTextAsset = manifestAssetBundle.LoadAsset(DEPENDENCY_ASSET_NAME) as TextAsset;
-
+            
             byte[] resourceBytes = resourceTextAsset.bytes;
             byte[] bundleBytes = bundleTextAsset.bytes;
             byte[] dependencyBytes = dependencyTextAsset.bytes;
@@ -86,9 +86,10 @@ namespace AssetBundleFrameWork.Core.Resource
             Dictionary<ushort, string> assetUrlDic = new Dictionary<ushort, string>();
 
             #region 读取资源信息
-
             {
+                //把内存中的二进制数据包装成一个可顺序读取的流
                 MemoryStream resourceMemoryStream = new MemoryStream(resourceBytes);
+                //创建一个读取器，让代码能按二进制格式读取这个流里的数据
                 BinaryReader resourceBinaryReader = new BinaryReader(resourceMemoryStream);
                 //获取资源个数
                 ushort resourceCount = resourceBinaryReader.ReadUInt16();
@@ -100,7 +101,6 @@ namespace AssetBundleFrameWork.Core.Resource
                     assetUrlDic.Add(i, assetUrl);
                 }
             }
-
             #endregion
 
             #region 读取bundle信息
@@ -254,6 +254,7 @@ namespace AssetBundleFrameWork.Core.Resource
             else if (async)
             {
                 ResourceAsync resourceAsync = new ResourceAsync();
+                //放入异步列表
                 m_AsyncList.Add(resourceAsync);
                 resource = resourceAsync;
             }
@@ -265,8 +266,9 @@ namespace AssetBundleFrameWork.Core.Resource
             resource.url = url;
             m_ResourceDic.Add(url, resource);
 
-            //加载依赖
+            //搜索全局依赖字典，把某个资源下的依赖添加到当前资源的依赖列表里面
             List<string> dependencies = null;
+            //ResourceDependencyDic来源于ResourceManager中的Initialize
             ResourceDependencyDic.TryGetValue(url, out dependencies);
             if (dependencies != null && dependencies.Count > 0)
             {

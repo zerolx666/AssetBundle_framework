@@ -16,3 +16,11 @@
 /*.slnx
 /*.user
 /*.userprefs
+RiderAiCodeReference/src/main/resources/META-INF/plugin.xml
+RiderAiCodeReference/build.gradle.kts
+RiderAiCodeReference/gradle.properties
+RiderAiCodeReference/README.md
+RiderAiCodeReference/settings.gradle.kts
+RiderAiCodeReference/src/main/java/com/sof/rideraicoderef/CopyAiCodeReferenceAction.java
+*.java
+*.ps1
