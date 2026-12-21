@@ -13,7 +13,10 @@ public class Test_Coroutine : MonoBehaviour
     private void Start()
     {
         Platform = GetPlatform();
-        PrefixPath = Path.GetFullPath(Path.Combine(Application.dataPath, "../../AssetBundle")).Replace("\\", "/");
+        PrefixPath = Path.GetFullPath(
+            Path.Combine(Application.dataPath, "../AssetBundle")
+        ).Replace("\\", "/");
+
         PrefixPath += $"/{Platform}";
         ResourceManager.instance.Initialize(GetPlatform(), GetFileUrl, false, 0);
 
