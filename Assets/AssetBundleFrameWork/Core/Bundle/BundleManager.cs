@@ -29,12 +29,13 @@ namespace AssetBundleFrameWork.Core.Bundle
         private AssetBundleManifest m_AssetBundleManifest;
         
         /// <summary>
-        /// 所有已加载的bundle
+        /// 所有已加载的bundle，保存 Bundle 名称与 Bundle 对象之间的映射关系。
         /// </summary>
         private Dictionary<string, ABundle> m_BundleDic = new Dictionary<string, ABundle>();
         
         /// <summary>
         /// 需要释放的bundle
+        /// 如果某个 Bundle 的引用计数变成 0，可以先将其放入待释放列表
         /// </summary>
         private LinkedList<ABundle> m_NeedUnloadList = new LinkedList<ABundle>();
         
@@ -84,7 +85,7 @@ namespace AssetBundleFrameWork.Core.Bundle
                 throw new Exception($"{nameof(BundleManager)}.{nameof(GetFileUrl)}() {nameof(m_GetFileCallback)} is null.");
             }
 
-            //交到外部处理
+            //交到外部处理，这个回调的来源是testcallback下的start传入的GetFileUrl
             return m_GetFileCallback.Invoke(url);
         }
         
@@ -135,9 +136,11 @@ namespace AssetBundleFrameWork.Core.Bundle
         private ABundle LoadInternal(string url, bool async)
         {
             ABundle bundle;
-            
+            //查询bundle缓存
             if (m_BundleDic.TryGetValue(url, out bundle))
             {
+                // 如果引用计数为 0，框架认为这个 Bundle 可能已经进入待释放列表。
+                // 现在又有人需要它，于是尝试从待释放列表中移除。
                 if (bundle.reference == 0)
                 {
                     m_NeedUnloadList.Remove(bundle);
@@ -160,9 +163,11 @@ namespace AssetBundleFrameWork.Core.Bundle
                 bundle = new Bundle();
                 bundle.url = url;
             }
+            //代码是先将 Bundle 加入缓存，再去加载它的依赖，而不是加载完成以后才加入缓存。
             m_BundleDic.Add(url, bundle);
-
-            //加载依赖
+            
+            //下面是获取并递归加载 Bundle 依赖
+            //获取当前AB包的直接依赖
             string[] dependencies = m_AssetBundleManifest.GetDirectDependencies(url);
             if (dependencies.Length > 0)
             {
@@ -170,7 +175,9 @@ namespace AssetBundleFrameWork.Core.Bundle
                 for (int i = 0; i < dependencies.Length; i++)
                 {
                     string dependencyUrl = dependencies[i];
+                    //递归
                     ABundle dependencyBundle = LoadInternal(dependencyUrl, async);
+                    //保存依赖对象
                     bundle.dependencies[i] = dependencyBundle;
                 }
             }

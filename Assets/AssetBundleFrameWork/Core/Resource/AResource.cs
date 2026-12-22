@@ -31,7 +31,7 @@ namespace AssetBundleFrameWork.Core.Resource
         internal ABundle bundle { get; set; }
         
         /// <summary>
-        /// 加载资源
+        /// 从已经获得的Bundle加载资源
         /// </summary>
         internal abstract void LoadAsset();
         
@@ -66,7 +66,7 @@ namespace AssetBundleFrameWork.Core.Resource
         }
         
         /// <summary>
-        /// 加载资源
+        ///启动整个资源加载流程，例如查找所属 Bundle
         /// </summary>
         internal abstract void Load();
         

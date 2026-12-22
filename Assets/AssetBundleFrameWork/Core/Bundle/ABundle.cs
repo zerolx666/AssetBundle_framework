@@ -8,29 +8,29 @@ namespace AssetBundleFramework
     {
         
         /// <summary>
-        /// AssetBundle
+        /// 保存unity实际加载出来的AB包
         /// </summary>
         internal AssetBundle assetBundle { get; set; }
         
         /// <summary>
-        /// bundle url
+        /// 保存AB包名称
         /// </summary>
         internal string url { get; set; }
 
         /// <summary>
-        /// 引用计数器
+        /// 引用计数器,当前 Bundle 的引用计数
         /// </summary>
         internal int reference { get; set; }
 
         //bundle是否加载完成
         internal bool done { get; set; }
-
+        
         /// <summary>
-        /// bundle依赖
+        /// 当前 Bundle 直接依赖的其他 Bundle
         /// </summary>
         internal ABundle[] dependencies { get; set; }
         /// <summary>
-        /// 是否是场景
+        /// 当前 AB 包是否为场景包
         /// </summary>
         internal bool isStreamedSceneAssetBundle { get; set; }
         
