@@ -100,6 +100,15 @@ namespace AssetBundleFrameWork.Core.Bundle
         }
         
         /// <summary>
+        /// 异步加载bundle
+        /// </summary>
+        /// <param name="url">asset路径</param>
+        internal ABundle LoadAsync(string url)
+        {
+            return LoadInternal(url, true);
+        }
+        
+        /// <summary>
         /// 卸载bundle
         /// </summary>
         /// <param name="bundle">要卸载的bundle</param>
@@ -190,14 +199,7 @@ namespace AssetBundleFrameWork.Core.Bundle
         }
         
         
-        /// <summary>
-        /// 异步加载bundle
-        /// </summary>
-        /// <param name="url">asset路径</param>
-        internal ABundle LoadAsync(string url)
-        {
-            return LoadInternal(url, true);
-        }
+
         
         public void Update()
         {

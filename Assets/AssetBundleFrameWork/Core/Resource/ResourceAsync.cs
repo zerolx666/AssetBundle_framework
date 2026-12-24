@@ -66,18 +66,21 @@ namespace AssetBundleFrameWork.Core.Resource
 
             if (!bundle.isStreamedSceneAssetBundle)
             {
+                //情况一：已经存在异步资源加载请求
                 if (m_AssetBundleRequest != null)
                 {
                     asset = m_AssetBundleRequest.asset;
                 }
                 else
                 {
+                    //没有异步资源加载请求直接调用 Bundle 的同步资源加载方法
                     asset = bundle.LoadAsset(url, typeof(Object));
                 }
             }
-
+            
             done = true;
-
+            
+            //执行资源加载完成回调
             if (finishedCallback != null)
             {
                 Action<AResource> tempCallback = finishedCallback;
