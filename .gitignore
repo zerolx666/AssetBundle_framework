@@ -24,3 +24,5 @@ RiderAiCodeReference/settings.gradle.kts
 RiderAiCodeReference/src/main/java/com/sof/rideraicoderef/CopyAiCodeReferenceAction.java
 *.java
 *.ps1
+/RiderCSharpMemberSorter
+/RiderAiCodeReference

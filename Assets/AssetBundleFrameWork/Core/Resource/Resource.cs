@@ -25,7 +25,7 @@ namespace AssetBundleFrameWork.Core.Resource
             //通过 ResourceBunldeDic 找到对应 Bundle 路径、同步加载 Bundle
             if (!ResourceManager.instance.ResourceBunldeDic.TryGetValue(url, out bundleUrl))
                 throw new Exception($"{nameof(Resource)}.{nameof(Load)}() {nameof(bundleUrl)} is null.");
-            
+            //同步资源加载入口
             bundle = BundleManager.instance.Load(bundleUrl);
             LoadAsset();
         }
@@ -59,21 +59,27 @@ namespace AssetBundleFrameWork.Core.Resource
         {
             if (bundle == null)
                 throw new Exception($"{nameof(Resource)}.{nameof(LoadAsset)}() {nameof(bundle)} is null.");
-
+            
             //正在异步加载的资源要变成同步
             FreshAsyncAsset();
-
+            
             if (!bundle.isStreamedSceneAssetBundle)
                 asset = bundle.LoadAsset(url, typeof(Object));
-                
+            //重复？    
             asset = bundle.LoadAsset(url, typeof(Object));
-        
+            
+            //这里设置的是AResource.done
             done = true;
             
+            //执行资源加载完成回调
             if (finishedCallback != null)
             {
+                //临时保存
                 Action<AResource> tempCallback = finishedCallback;
+                //清空
                 finishedCallback = null;
+                //为什么不直接Invoke后清空？
+                //假设执行回调期间，外部又为当前对象注册一个新回调，最后的清空会把刚注册的新回调清除
                 tempCallback.Invoke(this);
             }
         }

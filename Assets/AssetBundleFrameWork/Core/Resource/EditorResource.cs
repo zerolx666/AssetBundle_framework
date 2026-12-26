@@ -24,9 +24,11 @@ namespace AssetBundleFrameWork.Core.Resource
         /// </summary>
         internal override void LoadAsset()
         {
+            //只有在满足 UNITY_EDITOR 编译条件时，里面的 UnityEditor 代码才会参与编译。
         #if UNITY_EDITOR
             asset = UnityEditor.AssetDatabase.LoadAssetAtPath<Object>(url);
         #endif
+            
             done = true;
 
             if (finishedCallback != null)

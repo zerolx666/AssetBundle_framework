@@ -115,12 +115,14 @@ namespace AssetBundleFrameWork.Core.Resource
                 for (int i = 0; i < dependencies.Length; i++)
                 {
                     AResource resource = dependencies[i];
+                    //递归遍历依赖，先处理最底层，下面的this就是resource
                     resource.FreshAsyncAsset();
                 }
             }
-
+            //如果依赖是异步处理的，立刻进行加载
             if (this is AResourceAsync)
             {
+                //调用的是Resource下的LoadAsset
                 LoadAsset();
             }
         }

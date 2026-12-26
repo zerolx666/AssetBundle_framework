@@ -30,9 +30,9 @@ namespace AssetBundleFrameWork.Core.Bundle
         #endif
 
             assetBundle = AssetBundle.LoadFromFile(file, 0, BundleManager.instance.offset);
-
+            //加载成功后，首先记录当前包是否为场景包
             isStreamedSceneAssetBundle = assetBundle.isStreamedSceneAssetBundle;
-
+            
             done = true;
         }
         
