@@ -185,6 +185,7 @@ namespace AssetBundleFrameWork.Core.Resource
         /// <param name="callback">加载完成回调</param>
         public void LoadWithCallback(string url, bool async, Action<IResource> callback)
         {
+            //// 调用已有的内部加载方法，获取资源对象
             AResource resource = LoadInternal(url, async, false);
             if (resource.done)
             {
@@ -316,6 +317,7 @@ namespace AssetBundleFrameWork.Core.Resource
         
         public void Update()
         {
+            //先更新AB包的异步加载状态
             BundleManager.instance.Update();
 
             for (int i = 0; i < m_AsyncList.Count; i++)

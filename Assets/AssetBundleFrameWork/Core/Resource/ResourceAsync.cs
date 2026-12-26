@@ -80,6 +80,7 @@ namespace AssetBundleFrameWork.Core.Resource
 
             if (finishedCallback != null)
             {
+                //先清空回调，再执行，避免重复调用
                 Action<AResource> tempCallback = finishedCallback;
                 finishedCallback = null;
                 tempCallback.Invoke(this);
@@ -94,7 +95,7 @@ namespace AssetBundleFrameWork.Core.Resource
         {
             if (bundle == null)
                 throw new Exception($"{nameof(ResourceAsync)}.{nameof(LoadAssetAsync)}() {nameof(bundle)} is null.");
-
+            // 从AB包中异步读取指定路径的资源
             m_AssetBundleRequest = bundle.LoadAssetAsync(url, typeof(Object));
         }
         
@@ -130,7 +131,7 @@ namespace AssetBundleFrameWork.Core.Resource
         {
             if (done)
                 return true;
-
+            //完成所有的依赖加载
             if (dependencies != null)
             {
                 for (int i = 0; i < dependencies.Length; i++)
@@ -139,15 +140,15 @@ namespace AssetBundleFrameWork.Core.Resource
                         return false;
                 }
             }
-
+            // AB包没有加载完成，暂时不能读取包内资源
             if (!bundle.done)
                 return false;
-
+            // 没有发起过请求，才创建异步加载请求
             if (m_AssetBundleRequest == null)
             {
                 LoadAssetAsync();
             }
-
+            // Unity仍在读取资源，下一帧继续检查
             if (m_AssetBundleRequest != null && !m_AssetBundleRequest.isDone)
                 return false;
 

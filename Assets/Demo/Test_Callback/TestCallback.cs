@@ -57,6 +57,7 @@ public class TestCallback : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        //异步加载流程的驱动入口
         ResourceManager.instance.Update();
     }
     
