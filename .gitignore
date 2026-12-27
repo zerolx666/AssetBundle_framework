@@ -26,3 +26,4 @@ RiderAiCodeReference/src/main/java/com/sof/rideraicoderef/CopyAiCodeReferenceAct
 *.ps1
 /RiderCSharpMemberSorter
 /RiderAiCodeReference
+/.archify

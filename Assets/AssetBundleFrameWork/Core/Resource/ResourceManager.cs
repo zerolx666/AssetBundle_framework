@@ -207,7 +207,8 @@ namespace AssetBundleFrameWork.Core.Resource
             {
                 throw new ArgumentException($"{nameof(ResourceManager)}.{nameof(Unload)}() {nameof(resource)} is null.");
             }
-
+            //这里并没有真正卸载资源，而是先减少一次引用计数。
+            //只有当引用计数变成 0 时，才进入待卸载流程。
             AResource aResource = resource as AResource;
             aResource.ReduceReference();
 
@@ -217,13 +218,12 @@ namespace AssetBundleFrameWork.Core.Resource
             }
         }
         
+        //将资源加入待卸载链表
         private void WillUnload(AResource resource)
         {
             m_NeedUnloadList.AddLast(resource);
         }
-
-
-
+        
         /// <summary>
         /// 内部加载资源
         /// </summary>
@@ -314,7 +314,9 @@ namespace AssetBundleFrameWork.Core.Resource
             return resource.awaiter;
         }
         
-        
+        /// <summary>
+        /// 先更新 Bundle，再更新 Resource
+        /// </summary>
         public void Update()
         {
             //先更新AB包的异步加载状态
@@ -335,23 +337,27 @@ namespace AssetBundleFrameWork.Core.Resource
                 }
             }
         }
-        
+        /// <summary>
+        /// 真正执行资源清理
+        /// </summary>
         public void LateUpdate()
         {
             if (m_NeedUnloadList.Count != 0)
             {
                 while (m_NeedUnloadList.Count > 0)
                 {
+                    //从待卸载链表取出资源
                     AResource resource = m_NeedUnloadList.First.Value;
+                    //删除链表节点
                     m_NeedUnloadList.RemoveFirst();
                     if (resource == null)
                         continue;
-
+                    //从资源缓存字典删除对应记录
                     m_ResourceDic.Remove(resource.url);
-
+                    //调用具体资源类型的 UnLoad() 实现
                     resource.UnLoad();
 
-                    //依赖引用-1
+                    //处理资源依赖,依赖引用-1
                     if (resource.dependencies != null)
                     {
                         for (int i = 0; i < resource.dependencies.Length; i++)
